@@ -94,6 +94,16 @@ function CoinBurst({ k }: { k: number }) {
 function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player; selected: boolean; target: boolean; fx: Fx | undefined; onClick: () => void; onRemove: () => void }) {
   const shown = useCountUp(p.balance);
   const debt = p.balance < 0;
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fx || !wrap.current) return;
+    wrap.current.animate(
+      fx.good
+        ? [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }]
+        : [{ transform: "translateX(0)" }, { transform: "translateX(-7px) rotate(-1deg)" }, { transform: "translateX(7px) rotate(1deg)" }, { transform: "translateX(-5px)" }, { transform: "translateX(0)" }],
+      { duration: 480, easing: "ease-out" },
+    );
+  }, [fx?.key]);
   return (
     <button
       onClick={onClick}
@@ -107,7 +117,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
         className="absolute right-2 top-1 text-lg text-foreground/40 opacity-0 transition group-hover:opacity-100 hover:text-destructive"
         aria-label="Usuń gracza"
       >×</span>
-      <div key={`b${fx?.key}`} className={fx ? (fx.good ? "animate-pop" : "animate-shake") : ""}>
+      <div ref={wrap}>
       <div className="flex items-center gap-2">
         <span className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
