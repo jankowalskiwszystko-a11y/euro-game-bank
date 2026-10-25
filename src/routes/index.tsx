@@ -91,7 +91,7 @@ function CoinBurst({ k }: { k: number }) {
   );
 }
 
-function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player; selected: boolean; target: boolean; fx?: Fx; onClick: () => void; onRemove: () => void }) {
+function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player; selected: boolean; target: boolean; fx: Fx | undefined; onClick: () => void; onRemove: () => void }) {
   const shown = useCountUp(p.balance);
   const debt = p.balance < 0;
   return (
