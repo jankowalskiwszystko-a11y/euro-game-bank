@@ -144,3 +144,39 @@
     color: var(--color-foreground);
   }
 }
+
+:root {
+  --eu-deep: oklch(0.22 0.1 262);
+  --eu-mid: oklch(0.38 0.16 258);
+  --gold: oklch(0.86 0.17 92);
+  --gold-deep: oklch(0.7 0.16 70);
+  --gradient-sky: radial-gradient(ellipse at top, var(--eu-mid), var(--eu-deep) 70%);
+  --gradient-gold: linear-gradient(135deg, var(--gold), var(--gold-deep));
+  --gradient-card: linear-gradient(160deg, oklch(1 0 0 / 14%), oklch(1 0 0 / 4%));
+  --shadow-gold: 0 0 30px -4px color-mix(in oklab, var(--gold) 70%, transparent);
+  --shadow-deep: 0 20px 40px -15px oklch(0 0 0 / 60%);
+}
+@theme inline {
+  --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-eu-deep: var(--eu-deep);
+  --color-eu-mid: var(--eu-mid);
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes float-up { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -10px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px) rotate(-1deg); } 40%,80% { transform: translateX(6px) rotate(1deg); } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes coin { 0% { opacity: 1; transform: translate(0,0) rotate(0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(720deg) scale(.4); } }
+@keyframes twinkle { 0%,100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes slide-in { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes glow-pulse { 0%,100% { box-shadow: var(--shadow-gold); } 50% { box-shadow: 0 0 50px 4px color-mix(in oklab, var(--gold) 60%, transparent); } }
+@utility animate-spin-slow { animation: spin-slow 60s linear infinite; }
+@utility animate-float-up { animation: float-up 1.4s ease-out forwards; }
+@utility animate-shake { animation: shake .5s ease-in-out; }
+@utility animate-pop { animation: pop .45s ease-out; }
+@utility animate-coin { animation: coin .9s cubic-bezier(.2,.7,.3,1) forwards; }
+@utility animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
+@utility animate-slide-in { animation: slide-in .35s ease-out; }
+@utility animate-glow { animation: glow-pulse 2s ease-in-out infinite; }
+@utility shimmer-gold { background: linear-gradient(90deg, var(--gold-deep), var(--gold), oklch(0.97 0.08 95), var(--gold), var(--gold-deep)); background-size: 200% 100%; animation: shimmer 4s linear infinite; -webkit-background-clip: text; background-clip: text; color: transparent; }
