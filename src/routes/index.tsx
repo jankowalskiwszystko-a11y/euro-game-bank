@@ -107,7 +107,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
         className="absolute right-2 top-1 text-lg text-foreground/40 opacity-0 transition group-hover:opacity-100 hover:text-destructive"
         aria-label="Usuń gracza"
       >×</span>
-      <div key={fx?.key} className={fx ? (fx.good ? "animate-pop" : "animate-shake") : ""}>
+      <div key={`b${fx?.key}`} className={fx ? (fx.good ? "animate-pop" : "animate-shake") : ""}>
       <div className="flex items-center gap-2">
         <span className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
@@ -123,11 +123,11 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
       <div className="mt-1 text-xs text-foreground/60">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
       </div>
       {fx && (
-        <span key={fx.key} className={`animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 whitespace-nowrap text-2xl font-black ${fx.good ? "text-success" : "text-destructive"}`} style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>
+        <span key={`f${fx.key}`} className={`animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 whitespace-nowrap text-2xl font-black ${fx.good ? "text-success" : "text-destructive"}`} style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>
           {fx.text}
         </span>
       )}
-      {fx && fx.good && fx.text.includes(String(START_BONUS)) && <CoinBurst k={fx.key} />}
+      {fx && fx.good && fx.text.includes(String(START_BONUS)) && <CoinBurst key={`c${fx.key}`} k={fx.key} />}
     </button>
   );
 }
