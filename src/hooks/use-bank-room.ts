@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Peer, DataConnection } from 'peerjs';
+import { applyAction, emptyBank, requireHost, type Action, type BankState, type RoomView } from '@/lib/bank-model';
+const STATE_KEY = 'biznes-bank-v1';
+type Choice = { role: 'host' } | { role: 'player'; code: string };
+type Wire = { type: 'choose'; playerId: string };
+export function playerView(state: BankState, playerId: string | null): BankState {
+  return playerId ? { players: state.players.filter(p => p.id === playerId), history: state.history.filter(h => h.changes.some(c => c.id === playerId)) }
+    : { players: state.players.map(p => ({ ...p, balance: 0 })), history: [] };
+}
+export function useBankRoom() {
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [view, setView] = useState<RoomView | null>(null);
+  const [status, setStatus] = useState<'idle' | 'connecting' | 'online' | 'offline'>('idle');
+  const [error, setError] = useState('');
+  const [connections, setConnections] = useState<string[]>([]);
+  const [retry, setRetry] = useState(0);
+  const peerRef = useRef<Peer | null>(null);
+  const connectionRef = useRef<DataConnection | null>(null);
+  const clients = useRef(new Map<string, { connection: DataConnection; playerId: string | null }>());
+  const stateRef = useRef<BankState>(emptyBank());
+  const codeRef = useRef('');
+  const [savedHost, setSavedHost] = useState(false);
+  const [initialCode, setInitialCode] = useState('');
+  useEffect(() => {
+    setSavedHost(Boolean(localStorage.getItem(STATE_KEY)));
+    const code = new URLSearchParams(window.location.search).get('gra');
+    if (code && /^[a-f0-9]{12}$/i.test(code)) setInitialCode(code.toUpperCase());
+  }, []);
+  const broadcast = useCallback(() => {
+    for (const client of clients.current.values()) {
+      if (client.connection.open) client.connection.send({ type: 'view', view: { code: codeRef.current, role: 'player', playerId: client.playerId, version: Date.now(), state: playerView(stateRef.current, client.playerId) } });
+    }
+    setConnections(Array.from(clients.current.values()).flatMap(c => c.playerId ? [c.playerId] : []));
+  }, []);
+  useEffect(() => {
+    if (!choice) return;
+    let cancelled = false;
+    let peer: Peer | undefined;
+    setStatus('connecting'); setError('');
+    const setup = async () => {
+      const { default: PeerClass } = await import('peerjs');
+      if (cancelled) return;
+      if (choice.role === 'host') {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
+          stateRef.current = stored ? { players: stored.players ?? [], history: (stored.history ?? []).map((h: any) => h.changes ? h : { ...h, kind: 'op', changes: [{ id: h.playerId, amount: h.amount }], label: h.name }) } : emptyBank();
+        } catch { stateRef.current = emptyBank(); }
+        const code = crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+        codeRef.current = code;
+        setView({ code, role: 'host', playerId: null, state: stateRef.current, version: 0 });
+        peer = new PeerClass(`euro-bank-${code.toLowerCase()}`);
+        peer.on('connection', connection => {
+          connection.on('open', () => {
+            clients.current.set(connection.peer, { connection, playerId: null });
+            broadcast();
+          });
+          connection.on('data', raw => {
+            const message = raw as Partial<Wire>;
+            const client = clients.current.get(connection.peer);
+            if (!client || message.type !== 'choose' || typeof message.playerId !== 'string') return;
+            if (!stateRef.current.players.some(p => p.id === message.playerId)) return;
+            if (Array.from(clients.current.values()).some(c => c !== client && c.playerId === message.playerId)) {
+              connection.send({ type: 'error', message: 'Ten gracz jest już połączony. Wybierz swoje imię.' }); return;
+            }
+            client.playerId = message.playerId;
+            broadcast();
+          });
+          const remove = () => { clients.current.delete(connection.peer); broadcast(); };
+          connection.on('close', remove); connection.on('error', remove);
+        });
+      } else {
+        peer = new PeerClass();
+      }
+      peerRef.current = peer;
+      peer.on('open', () => {
+        if (choice.role === 'host') { setStatus('online'); return; }
+        const connection = peer?.connect(`euro-bank-${choice.code.toLowerCase()}`, { reliable: true });
+        if (!connection) return;
+        connectionRef.current = connection;
+        connection.on('open', () => { setStatus('online'); setError(''); });
+        connection.on('data', raw => {
+          const data = raw as { type?: string; view?: RoomView; message?: string };
+          if (data.type === 'view' && data.view) {
+            setView(data.view);
+            if (!data.view.playerId) {
+              const saved = localStorage.getItem(`euro-player-${choice.code}`);
+              if (saved && data.view.state.players.some(p => p.id === saved)) connection.send({ type: 'choose', playerId: saved });
+            }
+          } else if (data.type === 'error') { setError(data.message ?? 'Nie udało się wybrać gracza.'); localStorage.removeItem(`euro-player-${choice.code}`); }
+        });
+        connection.on('close', () => { setStatus('offline'); setError('Połączenie z tabletem zostało przerwane.'); });
+        connection.on('error', () => { setStatus('offline'); setError('Nie można połączyć się z tabletem.'); });
+      });
+      peer.on('disconnected', () => { setStatus('offline'); if (choice.role === 'host') peer?.reconnect(); });
+      peer.on('error', err => { setStatus('offline'); setError(err.type === 'peer-unavailable' ? 'Nie znaleziono hosta. Sprawdź kod i czy gra jest otwarta na tablecie.' : 'Połączenie niedostępne. Spróbuj tej samej sieci Wi-Fi i połącz ponownie.'); });
+    };
+    void setup().catch(() => { setStatus('offline'); setError('Nie udało się uruchomić połączenia.'); });
+    return () => { cancelled = true; connectionRef.current?.close(); peer?.destroy(); clients.current.clear(); setConnections([]); };
+  }, [choice, retry, broadcast]);
+  const change = (action: Action) => {
+    try {
+      requireHost(choice?.role ?? '');
+      const next = applyAction(stateRef.current, action);
+      localStorage.setItem(STATE_KEY, JSON.stringify(next));
+      stateRef.current = next;
+      if (action.type === 'remove') for (const c of clients.current.values()) if (c.playerId === action.playerId) c.playerId = null;
+      setView(v => v ? { ...v, state: next, version: v.version + 1 } : v);
+      broadcast(); setError('');
+      return true;
+    } catch (e) { setError(e instanceof Error ? e.message : 'Nie udało się zapisać operacji.'); return false; }
+  };
+  return { view, status, error, connections, savedHost, initialCode,
+    host: () => setChoice({ role: 'host' }),
+    join: (code: string) => { setView(null); setChoice({ role: 'player', code: code.trim().toUpperCase() }); },
+    choose: (playerId: string) => { if (!view || !connectionRef.current?.open) return; localStorage.setItem(`euro-player-${view.code}`, playerId); connectionRef.current.send({ type: 'choose', playerId }); setError(''); },
+    change,
+    reconnect: () => setRetry(r => r + 1),
+    leave: () => { setChoice(null); setView(null); setStatus('idle'); setError(''); },
+    started: Boolean(choice), role: choice?.role,
+  };
+}
