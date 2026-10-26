@@ -14,13 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bank_rooms: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          state: Json
+          version: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          state?: Json
+          version?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          state?: Json
+          version?: number
+        }
+        Relationships: []
+      }
+      bank_sessions: {
+        Row: {
+          expires_at: string
+          player_id: string | null
+          role: string
+          room_id: string
+          token_hash: string
+        }
+        Insert: {
+          expires_at?: string
+          player_id?: string | null
+          role: string
+          room_id: string
+          token_hash: string
+        }
+        Update: {
+          expires_at?: string
+          player_id?: string | null
+          role?: string
+          room_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_sessions_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "bank_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      bank_save_state: {
+        Args: { p_room: string; p_state: Json; p_version: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
