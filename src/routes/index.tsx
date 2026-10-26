@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, type Player, type Entry } from "@/lib/bank-model";
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/")({
 });
 
 type Fx = { key: number; text: string; good: boolean };
-const QUICK = [10, 50, 100, 150, 200, 250, 300, 500];
 
 function useCountUp(target: number) {
   const [v, setV] = useState(target);
@@ -200,9 +199,9 @@ function Bank() {
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-foreground/10 p-1">{(['bank','transfer'] as const).map(m => <Button key={m} variant={mode === m ? 'default' : 'ghost'} className="h-11 hover:bg-foreground/10" onClick={() => { setMode(m); setTarget(null); }}>{m === 'bank' ? '🏦 Bank' : '💸 Przelew'}</Button>)}</div>
             <p className="min-h-6 break-words text-center font-bold">{sel ? mode === 'transfer' ? `${sel.name} → ${tgt?.name ?? 'wybierz odbiorcę'}` : sel.name : 'Wybierz gracza'}</p>
             <Button disabled={!sel} onClick={() => { if (sel) room.change({ type: 'start', playerId: sel.id }); }} className="h-auto w-full justify-between gap-2 whitespace-normal py-4 text-left"><ArrowRight/><span className="min-w-0"><b className="block text-sm">Przejście przez START</b><span className="text-xs opacity-70">{sel?.name ?? 'Wybierz gracza'}</span></span><b className="shrink-0 text-xl">+250 €</b></Button>
-            <input aria-label="Kwota" inputMode="numeric" placeholder="0 €" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, '').slice(0, 8))} className="bank-input w-full py-4 text-center text-4xl font-black tabular-nums text-gold"/>
-            <div className="grid grid-cols-4 gap-2">{QUICK.map(q => <Button key={q} variant="ghost" className="h-11 border border-foreground/15 px-1 hover:bg-foreground/10" onClick={() => setAmount(String(value + q))}>+{q}</Button>)}</div>
-            <Button variant="ghost" onClick={() => setAmount('')} className="w-full text-foreground/50 hover:bg-foreground/10"><Trash2/>Wyczyść kwotę</Button>
+            <div aria-label="Kwota" aria-live="polite" className="bank-input w-full py-4 text-center text-4xl font-black tabular-nums text-gold">{value ? `${value.toLocaleString('pl-PL')} €` : '0 €'}</div>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5">{[5, 10, 20, 50, 100, 200, 500].map(q => <Fragment key={q}><Button variant="ghost" aria-label={`Odejmij ${q} €`} disabled={value < q} className="h-10 w-12 border border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => setAmount(String(value - q))}>−</Button><span className="text-center font-black text-gold">{q} €</span><Button variant="ghost" aria-label={`Dodaj ${q} €`} className="h-10 w-12 border border-success/40 text-success hover:bg-success/10" onClick={() => setAmount(String(Math.min(99999999, value + q)))}>+</Button></Fragment>)}</div>
+            <div className="grid grid-cols-3 gap-2">{['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => <Button key={k} variant="ghost" aria-label={k === 'C' ? 'Wyczyść kwotę' : k === '⌫' ? 'Usuń cyfrę' : k} className="h-12 border border-foreground/15 text-xl font-black hover:bg-foreground/10" onClick={() => setAmount(a => k === 'C' ? '' : k === '⌫' ? a.slice(0, -1) : (a + k).replace(/^0+/, '').slice(0, 8))}>{k}</Button>)}</div>
             {mode === 'bank' ? <div className="grid grid-cols-2 gap-2"><Button disabled={!sel || !value} onClick={() => apply(-1)} variant="destructive" className="h-14 text-base font-black">− Pożycza</Button><Button disabled={!sel || !value} onClick={() => apply(1)} className="h-14 bg-success text-destructive-foreground text-base font-black hover:bg-success/80">+ Spłaca</Button></div> : <Button disabled={!sel || !tgt || !value} onClick={() => { if (sel && tgt && room.change({ type: 'transfer', playerId: sel.id, targetId: tgt.id, amount: value })) setAmount(''); }} className="h-14 w-full font-black">Przelej {value ? `${value} €` : ''}<ArrowRight/></Button>}
           </section>
         </div>}
