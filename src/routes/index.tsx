@@ -107,19 +107,19 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
         aria-label="Usuń gracza"
       >×</span>
       <div ref={wrap}>
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
         </span>
-        <span className="truncate pr-4 font-bold">{p.name}</span>
+        <span className="truncate pr-4 text-xl font-black sm:text-2xl">{p.name}</span>
       </div>
-      <div className={`mt-3 break-all text-2xl font-black tabular-nums sm:text-3xl ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground/70"}`}>
+      <div className={`mt-3 break-all text-4xl font-black tabular-nums sm:text-5xl ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground"}`} style={{ textShadow: "0 2px 12px oklch(0 0 0 / 50%)" }}>
         {fmt(shown)}
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10">
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/15">
         <div className={`h-full rounded-full transition-all duration-700 ${debt ? "bg-destructive" : "bg-success"}`} style={{ width: `${Math.min(100, Math.abs(p.balance) / 30)}%` }} />
       </div>
-      <div className="mt-1 text-xs text-foreground/60">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
+      <div className="mt-2 text-sm font-bold uppercase text-foreground/80">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
       </div>
       {fx && (
         <span key={`f${fx.key}`} className={`animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 whitespace-nowrap text-2xl font-black ${fx.good ? "text-success" : "text-destructive"}`} style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>
