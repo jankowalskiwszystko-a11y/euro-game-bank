@@ -1,6 +1,7 @@
 # Wspólna gra
-- [ ] Bez Cloud: dane i zarządzanie wyłącznie na tablecie hosta, połączenie telefonów bezpośrednio.
-- [ ] Bez kodu gry: jedna prywatna gra, automatyczne dołączanie do hosta.
-- [ ] Ekran wyboru roli, wybór gracza i podgląd własnego salda oraz historii.
-- [ ] Menu i obsługa hosta na tablecie, widok gracza na telefonie.
-- [ ] Testy zasad i sprawdzenie synchronizacji między urządzeniami.
+- [x] Bez Cloud: dane i zarządzanie wyłącznie na tablecie hosta; bezpośrednie połączenie PeerJS zaimplementowane.
+- [x] Bez kodu gry: jedna gra, automatyczne dołączanie do hosta.
+- [x] Ekran wyboru roli, wybór gracza i podgląd własnego salda oraz historii.
+- [x] Menu i obsługa hosta na tablecie, widok wejścia na telefonie sprawdzone.
+- [x] Testy zasad, zapis salda i przywrócenie gry hosta sprawdzone.
+- [ ] Weryfikacja połączenia na fizycznym tablecie i telefonie: sygnalizacja działa, ale sieć przeglądarki testowej nie zestawia kanału WebRTC. Wymaga urządzeń użytkownika we wspólnym Wi-Fi.
