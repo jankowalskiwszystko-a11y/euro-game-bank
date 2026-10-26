@@ -156,7 +156,7 @@ function Bank() {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) setState(migrate(JSON.parse(raw)));
-      else setState({ players: [{ id: uid(), name: "Ja", balance: 0 }, { id: uid(), name: "Dziewczyna", balance: 0 }], history: [] });
+      else setState({ players: [], history: [] });
     } catch {}
     setLoaded(true);
   }, []);
