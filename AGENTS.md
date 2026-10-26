@@ -11,4 +11,4 @@
 
 - Multiplayer uses dynamically imported PeerJS/WebRTC with public signalling; game state stays in host localStorage and is never sent to Cloud, because the host device owns the game.
 - Shared game rules live in bank-model; only the host applies actions, while peers receive filtered personal state and may only select a player.
-- Signalling room codes are ephemeral; reopening host creates a new code while preserving the locally stored game, avoiding stale peer identity conflicts.
+- A fixed project-specific signalling peer identity connects the single host automatically; there is no room-code workflow, and a second concurrent host must be rejected.
