@@ -180,3 +180,11 @@
 @utility animate-slide-in { animation: slide-in .35s ease-out; }
 @utility animate-glow { animation: glow-pulse 2s ease-in-out infinite; }
 @utility shimmer-gold { background: linear-gradient(90deg, var(--gold-deep), var(--gold), oklch(0.97 0.08 95), var(--gold), var(--gold-deep)); background-size: 200% 100%; animation: shimmer 4s linear infinite; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bank-background { background: var(--gradient-sky); }
+.bank-panel { background: var(--gradient-card); box-shadow: var(--shadow-deep); }
+.bank-input { min-height: 48px; border: 1px solid color-mix(in oklab, var(--foreground) 20%, transparent); border-radius: 8px; background: color-mix(in oklab, var(--foreground) 8%, transparent); color: var(--foreground); padding: 12px 14px; outline: none; }
+.bank-input:focus { border-color: var(--gold); }
+.bank-input::placeholder { color: color-mix(in oklab, var(--foreground) 40%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
