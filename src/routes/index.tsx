@@ -94,7 +94,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
     <Button
       variant="ghost"
       onClick={onClick}
-      className={`group relative block h-auto w-full min-w-0 whitespace-normal overflow-visible rounded-lg border p-4 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
+      className={`group relative block h-auto w-full min-w-0 whitespace-normal overflow-visible rounded-xl border-2 p-5 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
         selected ? "border-gold animate-glow -translate-y-1" : target ? "border-success ring-2 ring-success" : "border-foreground/15 hover:-translate-y-0.5"
       }`}
       style={{ background: "var(--gradient-card)", boxShadow: "var(--shadow-deep)" }}
@@ -103,23 +103,23 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
         role="button" tabIndex={0}
         onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onRemove(); } }}
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        className="absolute right-2 top-1 text-lg text-foreground/40 transition hover:text-destructive"
+        className="absolute right-3 top-1 text-2xl text-foreground/50 transition hover:text-destructive"
         aria-label="Usuń gracza"
       >×</span>
       <div ref={wrap}>
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
         </span>
-        <span className="truncate pr-4 font-bold">{p.name}</span>
+        <span className="truncate pr-4 text-xl font-black sm:text-2xl">{p.name}</span>
       </div>
-      <div className={`mt-3 break-all text-2xl font-black tabular-nums sm:text-3xl ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground/70"}`}>
+      <div className={`mt-3 break-all text-4xl font-black tabular-nums sm:text-5xl ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground"}`} style={{ textShadow: "0 2px 12px oklch(0 0 0 / 50%)" }}>
         {fmt(shown)}
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10">
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/15">
         <div className={`h-full rounded-full transition-all duration-700 ${debt ? "bg-destructive" : "bg-success"}`} style={{ width: `${Math.min(100, Math.abs(p.balance) / 30)}%` }} />
       </div>
-      <div className="mt-1 text-xs text-foreground/60">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
+      <div className="mt-2 text-sm font-bold uppercase text-foreground/80">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
       </div>
       {fx && (
         <span key={`f${fx.key}`} className={`animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 whitespace-nowrap text-2xl font-black ${fx.good ? "text-success" : "text-destructive"}`} style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>
@@ -191,7 +191,7 @@ function Bank() {
         </section> : <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_360px]">
           <section className="min-w-0"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-black">Gracze</h2><span className="text-xs text-foreground/60">Łączny dług: <b className="text-destructive">{fmt(totalDebt)}</b></span></div>
             {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy</p>}
-            <div className="grid grid-cols-2 gap-3">{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={p.id === selected} target={mode === 'transfer' && p.id === target} fx={fx[p.id]} onClick={() => { if (mode === 'transfer' && selected && p.id !== selected) setTarget(p.id); else { setSelected(p.id); setTarget(null); } }} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }}/><p className={`mt-1 text-xs ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}</p></div>)}</div>
+            <div className="grid grid-cols-2 gap-3">{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={p.id === selected} target={mode === 'transfer' && p.id === target} fx={fx[p.id]} onClick={() => { if (mode === 'transfer' && selected && p.id !== selected) setTarget(p.id); else { setSelected(p.id); setTarget(null); } }} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }}/><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}</p></div>)}</div>
             <form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0"/><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus/>Dodaj</Button></form>
             <History entries={state.history} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }}/>
           </section>
