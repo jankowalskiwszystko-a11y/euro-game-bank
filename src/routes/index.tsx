@@ -243,6 +243,11 @@ function Bank() {
           <p className="mt-1 text-sm text-foreground/70">Biznes po Europejsku · łączny dług: <b className="text-destructive">{fmt(totalDebt)}</b></p>
         </header>
 
+        {state.players.length === 0 && (
+          <p className="rounded-2xl border border-foreground/15 bg-foreground/5 px-4 py-6 text-center text-sm text-foreground/60 backdrop-blur-md">
+            Brak graczy — wpisz imię poniżej i kliknij „Dodaj”.
+          </p>
+        )}
         <section className="grid grid-cols-2 gap-4">
           {state.players.map((p) => (
             <PlayerCard key={p.id} p={p} selected={selected === p.id} target={mode === "transfer" && target === p.id} fx={fx[p.id]} onClick={() => clickPlayer(p.id)} onRemove={() => removePlayer(p.id)} />
