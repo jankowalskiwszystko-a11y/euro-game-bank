@@ -4,7 +4,7 @@ import { applyAction, emptyBank, requireHost, type Action, type BankState, type 
 const STATE_KEY = 'biznes-bank-v1';
 type Choice = { role: 'host' | 'player' };
 const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
-type Wire = { type: 'choose'; playerId: string };
+type Wire = { type: 'choose' | 'ready'; playerId?: string };
 export function playerView(state: BankState, playerId: string | null): BankState {
   return playerId ? { players: state.players.filter(p => p.id === playerId), history: state.history.filter(h => h.changes.some(c => c.id === playerId)) }
     : { players: state.players.map(p => ({ ...p, balance: 0 })), history: [] };
@@ -59,7 +59,9 @@ export function useBankRoom() {
           connection.on('data', raw => {
             const message = raw as Partial<Wire>;
             const client = clients.current.get(connection.peer);
-            if (!client || message.type !== 'choose' || typeof message.playerId !== 'string') return;
+            if (!client) return;
+            if (message.type === 'ready') { broadcast(); return; }
+            if (message.type !== 'choose' || typeof message.playerId !== 'string') return;
             if (!stateRef.current.players.some(p => p.id === message.playerId)) return;
             if (Array.from(clients.current.values()).some(c => c !== client && c.playerId === message.playerId)) {
               connection.send({ type: 'error', message: 'Ten gracz jest już połączony. Wybierz swoje imię.' }); return;
@@ -76,13 +78,14 @@ export function useBankRoom() {
       peerRef.current = peer;
       peer.on('open', () => {
         if (choice.role === 'host') { clearTimeout(timeout); setStatus('online'); return; }
-        const connection = peer?.connect(ROOM_ID, { reliable: true });
+        const connection = peer?.connect(ROOM_ID, { reliable: true, serialization: 'json' });
         if (!connection) return;
         connectionRef.current = connection;
-        connection.on('open', () => { clearTimeout(timeout); setStatus('online'); setError(''); });
+        connection.on('open', () => { connection.send({ type: 'ready' }); });
         connection.on('data', raw => {
           const data = raw as { type?: string; view?: RoomView; message?: string };
           if (data.type === 'view' && data.view) {
+            clearTimeout(timeout); setStatus('online'); setError('');
             setView(data.view);
             if (!data.view.playerId) {
               const saved = localStorage.getItem(`euro-player-${ROOM_ID}`);

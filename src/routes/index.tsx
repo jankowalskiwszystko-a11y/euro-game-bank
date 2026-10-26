@@ -95,7 +95,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
     <Button
       variant="ghost"
       onClick={onClick}
-      className={`group relative block h-auto min-w-0 whitespace-normal overflow-visible rounded-lg border p-4 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
+      className={`group relative block h-auto w-full min-w-0 whitespace-normal overflow-visible rounded-lg border p-4 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
         selected ? "border-gold animate-glow -translate-y-1" : target ? "border-success ring-2 ring-success" : "border-foreground/15 hover:-translate-y-0.5"
       }`}
       style={{ background: "var(--gradient-card)", boxShadow: "var(--shadow-deep)" }}
