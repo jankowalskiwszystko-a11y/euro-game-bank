@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, type Player, type Entry } from "@/lib/bank-model";
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/")({
 });
 
 type Fx = { key: number; text: string; good: boolean };
-const QUICK = [10, 50, 100, 150, 200, 250, 300, 500];
 
 function useCountUp(target: number) {
   const [v, setV] = useState(target);
