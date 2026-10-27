@@ -74,9 +74,7 @@ export function useBankRoom() {
             }
             if (message.type !== 'choose' || typeof message.playerId !== 'string') return;
             if (!stateRef.current.players.some(p => p.id === message.playerId)) return;
-            if (Array.from(clients.current.values()).some(c => c !== client && c.playerId === message.playerId)) {
-              connection.send({ type: 'error', message: 'Ten gracz jest już połączony. Wybierz swoje imię.', keep: true }); return;
-            }
+            // Several devices may act as one player (e.g. after losing signal and reconnecting).
             client.playerId = message.playerId;
             broadcast();
           });
