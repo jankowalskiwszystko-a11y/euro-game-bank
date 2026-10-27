@@ -1,4 +1,5 @@
 # Wspólna gra
+- [ ] Przyciski pożyczki i spłaty gracza w trybie „Każdy”; odznaczanie odbiorcy przelewu.
 - [x] Bez Cloud: dane i zarządzanie wyłącznie na tablecie hosta; bezpośrednie połączenie PeerJS zaimplementowane.
 - [x] Bez kodu gry: jedna gra, automatyczne dołączanie do hosta.
 - [x] Ekran wyboru roli, wybór gracza i podgląd własnego salda oraz historii.
