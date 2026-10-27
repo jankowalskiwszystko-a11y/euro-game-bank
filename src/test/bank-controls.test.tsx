@@ -11,7 +11,7 @@ const initial = (): BankState => ({
   history: [], settings: { mode: 'free', dice: false, leaderId: null },
 });
 let state: BankState;
-let change: ReturnType<typeof vi.fn>;
+let change: ReturnType<typeof vi.fn<(action: Action) => boolean>>;
 
 function open(role: 'host' | 'player' = 'player') {
   vi.mocked(useBankRoom).mockReturnValue({
@@ -33,14 +33,14 @@ afterEach(cleanup);
 describe('Player banking in Każdy mode', () => {
   it('borrows 100 euros from the selected player account', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: '+100', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: '+100' }));
     fireEvent.click(screen.getByRole('button', { name: '− Pożycza' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: -100 });
     expect(state.players.map(p => p.balance)).toEqual([-100, 0]);
   });
   it('repays 100 euros to the selected player account', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: '+100', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: '+100' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Spłaca' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: 100 });
     expect(state.players.map(p => p.balance)).toEqual([100, 0]);
@@ -51,10 +51,10 @@ describe('Transfer recipient selection', () => {
   for (const role of ['host', 'player'] as const) {
     it(`${role}: clicking recipient again prevents transfer until selected again`, () => {
       open(role);
-      fireEvent.click(screen.getByRole('button', { name: '💸 Przelew', exact: true }));
-      if (role === 'host') fireEvent.click(screen.getByRole('button', { name: 'Anna', exact: true }));
-      fireEvent.click(screen.getByRole('button', { name: '+100', exact: true }));
-      const recipient = screen.getByRole('button', { name: 'Bartek', exact: true });
+      fireEvent.click(screen.getByRole('button', { name: '💸 Przelew' }));
+      if (role === 'host') fireEvent.click(screen.getByRole('button', { name: 'Anna' }));
+      fireEvent.click(screen.getByRole('button', { name: '+100' }));
+      const recipient = screen.getByRole('button', { name: 'Bartek' });
       fireEvent.click(recipient);
       const submit = screen.getByRole('button', { name: 'Przelej 100 €' });
       expect(submit).toBeEnabled();
