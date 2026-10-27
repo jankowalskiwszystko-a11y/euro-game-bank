@@ -298,7 +298,7 @@ function Bank() {
     </div>
   </main>;
 }
-function History({ entries, onUndo, onReset }: { entries: Entry[]; onUndo?: (id: string) => void; onReset?: () => void }) {
+function History({ entries, onUndo, onReset }: { entries: Entry[]; onUndo?: ((id: string) => void) | undefined; onReset?: (() => void) | undefined }) {
   return <section className="mt-8 min-w-0"><div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><h2 className="text-lg font-black">Historia {onUndo ? '' : 'Twoich operacji'}</h2>{onReset && <Button size="sm" variant="ghost" onClick={onReset} className="text-foreground/60 hover:bg-foreground/10"><RotateCcw/>Nowa gra</Button>}</div>{entries.length === 0 && <p className="text-sm text-foreground/50">Brak operacji.</p>}<ul className="space-y-2">{entries.map(h => <li key={h.id} className="animate-slide-in grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-foreground/10 bg-foreground/5 p-3 text-sm"><div className="min-w-0"><b className="block break-words">{h.kind === 'start' ? '🏁 ' : h.kind === 'transfer' ? '💸 ' : '🏦 '}{h.label}</b><time className="text-xs text-foreground/40">{new Date(h.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</time></div><div className="flex shrink-0 items-center gap-1"><b className={h.kind === 'transfer' ? 'text-gold' : h.amount < 0 ? 'text-destructive' : 'text-success'}>{h.kind === 'transfer' ? `${h.amount.toLocaleString('pl-PL')} €` : fmt(h.amount)}</b>{onUndo && <Button variant="ghost" size="icon" aria-label={`Cofnij ${h.label}`} title="Cofnij operację" onClick={() => onUndo(h.id)} className="text-foreground/50 hover:bg-foreground/10"><RotateCcw/></Button>}</div></li>)}</ul></section>;
 }
 
