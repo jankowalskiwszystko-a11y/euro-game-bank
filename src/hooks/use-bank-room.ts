@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Peer, DataConnection } from 'peerjs';
-import { applyAction, emptyBank, requireHost, type Action, type BankState, type RoomView } from '@/lib/bank-model';
+import { applyAction, canHostRoll, canPlayerAct, emptyBank, getSettings, isLeader, type Action, type BankState, type RoomView } from '@/lib/bank-model';
 const STATE_KEY = 'biznes-bank-v1';
 type Choice = { role: 'host' | 'player' };
 const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
-type Wire = { type: 'choose' | 'ready'; playerId?: string };
+type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string; action?: Action };
+/** State a phone may see: leader sees everything, others only their own data (plus names in free mode). */
 export function playerView(state: BankState, playerId: string | null): BankState {
-  return playerId ? { players: state.players.filter(p => p.id === playerId), history: state.history.filter(h => h.changes.some(c => c.id === playerId)) }
+  if (isLeader(state, playerId)) return { players: state.players, history: state.history };
+  const free = getSettings(state).mode === 'free';
+  return playerId ? { players: state.players.filter(p => p.id === playerId || free).map(p => p.id === playerId ? p : { ...p, balance: 0 }), history: state.history.filter(h => h.changes.some(c => c.id === playerId)) }
     : { players: state.players.map(p => ({ ...p, balance: 0 })), history: [] };
 }
 export function useBankRoom() {
@@ -23,16 +26,22 @@ export function useBankRoom() {
   const codeRef = useRef('');
   const [savedHost, setSavedHost] = useState(false);
 
-  useEffect(() => {
-    setSavedHost(Boolean(localStorage.getItem(STATE_KEY)));
-
-  }, []);
+  useEffect(() => { setSavedHost(Boolean(localStorage.getItem(STATE_KEY))); }, []);
   const broadcast = useCallback(() => {
+    const s = stateRef.current;
     for (const client of clients.current.values()) {
-      if (client.connection.open) client.connection.send({ type: 'view', view: { code: codeRef.current, role: 'player', playerId: client.playerId, version: Date.now(), state: playerView(stateRef.current, client.playerId) } });
+      if (client.connection.open) client.connection.send({ type: 'view', view: { code: codeRef.current, role: 'player', playerId: client.playerId, version: Date.now(), state: playerView(s, client.playerId), settings: getSettings(s), roll: s.roll ?? null } });
     }
     setConnections(Array.from(clients.current.values()).flatMap(c => c.playerId ? [c.playerId] : []));
   }, []);
+  const commit = useCallback((action: Action) => {
+    const next = applyAction(stateRef.current, action);
+    localStorage.setItem(STATE_KEY, JSON.stringify(next));
+    stateRef.current = next;
+    if (action.type === 'remove') for (const c of clients.current.values()) if (c.playerId === action.playerId) c.playerId = null;
+    setView(v => v ? { ...v, state: next, version: v.version + 1, settings: getSettings(next), roll: next.roll ?? null } : v);
+    broadcast();
+  }, [broadcast]);
   useEffect(() => {
     if (!choice) return;
     let cancelled = false;
@@ -45,26 +54,28 @@ export function useBankRoom() {
       if (choice.role === 'host') {
         try {
           const stored = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
-          stateRef.current = stored ? { players: stored.players ?? [], history: (stored.history ?? []).map((h: any) => h.changes ? h : { ...h, kind: 'op', changes: [{ id: h.playerId, amount: h.amount }], label: h.name }) } : emptyBank();
+          stateRef.current = stored ? { players: stored.players ?? [], settings: stored.settings, roll: null, history: (stored.history ?? []).map((h: any) => h.changes ? h : { ...h, kind: 'op', changes: [{ id: h.playerId, amount: h.amount }], label: h.name }) } : emptyBank();
         } catch { stateRef.current = emptyBank(); }
-        const code = ROOM_ID;
-        codeRef.current = code;
-        setView({ code, role: 'host', playerId: null, state: stateRef.current, version: 0 });
+        codeRef.current = ROOM_ID;
+        setView({ code: ROOM_ID, role: 'host', playerId: null, state: stateRef.current, version: 0, settings: getSettings(stateRef.current), roll: null });
         peer = new PeerClass(ROOM_ID);
         peer.on('connection', connection => {
-          connection.on('open', () => {
-            clients.current.set(connection.peer, { connection, playerId: null });
-            broadcast();
-          });
+          connection.on('open', () => { clients.current.set(connection.peer, { connection, playerId: null }); broadcast(); });
           connection.on('data', raw => {
             const message = raw as Partial<Wire>;
             const client = clients.current.get(connection.peer);
             if (!client) return;
             if (message.type === 'ready') { broadcast(); return; }
+            if (message.type === 'action' && message.action) {
+              const action = { ...message.action, ...(message.action.type === 'roll' ? { playerId: client.playerId ?? undefined } : {}) };
+              if (!canPlayerAct(stateRef.current, client.playerId, action)) { connection.send({ type: 'error', message: 'Nie masz uprawnień do tej operacji.' }); return; }
+              try { commit(action); } catch (e) { connection.send({ type: 'error', message: e instanceof Error ? e.message : 'Błąd operacji.' }); }
+              return;
+            }
             if (message.type !== 'choose' || typeof message.playerId !== 'string') return;
             if (!stateRef.current.players.some(p => p.id === message.playerId)) return;
             if (Array.from(clients.current.values()).some(c => c !== client && c.playerId === message.playerId)) {
-              connection.send({ type: 'error', message: 'Ten gracz jest już połączony. Wybierz swoje imię.' }); return;
+              connection.send({ type: 'error', message: 'Ten gracz jest już połączony. Wybierz swoje imię.', keep: true }); return;
             }
             client.playerId = message.playerId;
             broadcast();
@@ -83,15 +94,15 @@ export function useBankRoom() {
         connectionRef.current = connection;
         connection.on('open', () => { connection.send({ type: 'ready' }); });
         connection.on('data', raw => {
-          const data = raw as { type?: string; view?: RoomView; message?: string };
+          const data = raw as { type?: string; view?: RoomView; message?: string; keep?: boolean };
           if (data.type === 'view' && data.view) {
-            clearTimeout(timeout); setStatus('online'); setError('');
+            clearTimeout(timeout); setStatus('online');
             setView(data.view);
             if (!data.view.playerId) {
               const saved = localStorage.getItem(`euro-player-${ROOM_ID}`);
               if (saved && data.view.state.players.some(p => p.id === saved)) connection.send({ type: 'choose', playerId: saved });
             }
-          } else if (data.type === 'error') { setError(data.message ?? 'Nie udało się wybrać gracza.'); localStorage.removeItem(`euro-player-${ROOM_ID}`); }
+          } else if (data.type === 'error') { setError(data.message ?? 'Błąd.'); if (data.keep) localStorage.removeItem(`euro-player-${ROOM_ID}`); }
         });
         connection.on('close', () => { setStatus('offline'); setError('Połączenie z tabletem zostało przerwane.'); });
         connection.on('error', () => { setStatus('offline'); setError('Nie można połączyć się z tabletem.'); });
@@ -101,16 +112,18 @@ export function useBankRoom() {
     };
     void setup().catch(() => { setStatus('offline'); setError('Nie udało się uruchomić połączenia.'); });
     return () => { clearTimeout(timeout); cancelled = true; connectionRef.current?.close(); peer?.destroy(); clients.current.clear(); setConnections([]); };
-  }, [choice, retry, broadcast]);
+  }, [choice, retry, broadcast, commit]);
+  /** Host applies directly; a phone sends the request to the host, which checks permissions. */
   const change = (action: Action) => {
     try {
-      requireHost(choice?.role ?? '');
-      const next = applyAction(stateRef.current, action);
-      localStorage.setItem(STATE_KEY, JSON.stringify(next));
-      stateRef.current = next;
-      if (action.type === 'remove') for (const c of clients.current.values()) if (c.playerId === action.playerId) c.playerId = null;
-      setView(v => v ? { ...v, state: next, version: v.version + 1 } : v);
-      broadcast(); setError('');
+      if (choice?.role === 'host') {
+        if (action.type === 'roll' && !canHostRoll(stateRef.current)) throw new Error('Rzut kośćmi jest wyłączony w tym trybie.');
+        commit(action);
+      } else {
+        if (!connectionRef.current?.open) throw new Error('Brak połączenia z tabletem.');
+        connectionRef.current.send({ type: 'action', action });
+      }
+      setError('');
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : 'Nie udało się zapisać operacji.'); return false; }
   };
