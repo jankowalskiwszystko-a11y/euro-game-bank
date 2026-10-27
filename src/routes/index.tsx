@@ -174,21 +174,21 @@ function RollButton({ onRoll, className = "" }: { onRoll: () => void; className?
   return <Button onClick={onRoll} className={`h-14 w-full text-lg font-black ${className}`} style={{ background: "var(--gradient-gold)" }}><Dices />Rzuć kośćmi</Button>;
 }
 
-function Controls({ players, change, fixedSender, transferOnly }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string; transferOnly?: boolean }) {
+function Controls({ players, change, fixedSender }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string }) {
   const [selected, setSelected] = useState<string | null>(fixedSender ?? null);
   const [target, setTarget] = useState<string | null>(null);
-  const [mode, setMode] = useState<"bank" | "transfer">(transferOnly ? "transfer" : "bank");
+  const [mode, setMode] = useState<"bank" | "transfer">("bank");
   const [amount, setAmount] = useState("");
   const sender = fixedSender ?? selected;
   const sel = players.find(p => p.id === sender);
   const tgt = players.find(p => p.id === target);
   const value = Number(amount) || 0;
-  const pick = (id: string) => { if (mode === 'transfer' && sender && id !== sender) setTarget(id); else if (!fixedSender) { setSelected(id); setTarget(null); } };
+  const pick = (id: string) => { if (mode === 'transfer' && sender && id !== sender) setTarget(current => current === id ? null : id); else if (!fixedSender) { setSelected(id); setTarget(null); } };
   return <section className="bank-panel min-w-0 space-y-2 rounded-lg border border-foreground/15 p-3">
-    {!transferOnly && <div className="grid grid-cols-2 gap-1 rounded-lg bg-foreground/10 p-1">{(['bank', 'transfer'] as const).map(m => <Button key={m} variant={mode === m ? 'default' : 'ghost'} className="h-10 hover:bg-foreground/10" onClick={() => { setMode(m); setTarget(null); }}>{m === 'bank' ? '🏦 Bank' : '💸 Przelew'}</Button>)}</div>}
+    <div className="grid grid-cols-2 gap-1 rounded-lg bg-foreground/10 p-1">{(['bank', 'transfer'] as const).map(m => <Button key={m} variant={mode === m ? 'default' : 'ghost'} className="h-10 hover:bg-foreground/10" onClick={() => { setMode(m); setTarget(null); }}>{m === 'bank' ? '🏦 Bank' : '💸 Przelew'}</Button>)}</div>
     {!(fixedSender && mode === 'bank') && <div className="flex flex-wrap gap-2">{players.filter(p => !(fixedSender && p.id === fixedSender)).map(p => <Button key={p.id} variant="ghost" onClick={() => pick(p.id)} className={`h-10 border ${p.id === sender ? 'border-gold bg-gold/15 text-gold' : p.id === target ? 'border-success bg-success/15 text-success' : 'border-foreground/20'}`}>{p.name}</Button>)}</div>}
     <p className="min-h-6 break-words text-center font-bold">{sel ? mode === 'transfer' ? `${sel.name} → ${tgt?.name ?? 'wybierz odbiorcę'}` : sel.name : 'Wybierz gracza'}</p>
-    {!transferOnly && !fixedSender && <Button disabled={!sel} onClick={() => { if (sel) change({ type: 'start', playerId: sel.id }); }} className="h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left"><ArrowRight /><b className="text-sm">Przejście przez START</b><b className="shrink-0 text-xl">+{START_BONUS} €</b></Button>}
+    {!fixedSender && <Button disabled={!sel} onClick={() => { if (sel) change({ type: 'start', playerId: sel.id }); }} className="h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left"><ArrowRight /><b className="text-sm">Przejście przez START</b><b className="shrink-0 text-xl">+{START_BONUS} €</b></Button>}
     <div aria-label="Kwota" aria-live="polite" className="bank-input w-full py-1.5 text-center text-3xl font-black tabular-nums text-gold">{value ? `${value.toLocaleString('pl-PL')} €` : '0 €'}</div>
     {mode === 'bank' ? <div className="grid grid-cols-2 gap-2"><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: -value })) setAmount(''); }} variant="destructive" className="h-12 text-base font-black">− Pożycza</Button><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: value })) setAmount(''); }} className="h-12 bg-success text-destructive-foreground text-base font-black hover:bg-success/80">+ Spłaca</Button></div>
       : <Button disabled={!sel || !tgt || !value} onClick={() => { if (sel && tgt && change({ type: 'transfer', playerId: sel.id, targetId: tgt.id, amount: value })) { setAmount(''); setTarget(null); } }} className="h-12 w-full font-black">Przelej {value ? `${value} €` : ''}<ArrowRight /></Button>}
@@ -273,7 +273,7 @@ function Bank() {
           <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div><p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>
           {canRoll && <div><RollButton onRoll={roll} />{lastRoll && <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">Ostatni rzut ({lastRoll.by}): <b className="text-gold">{lastRoll.a} + {lastRoll.b} = {lastRoll.a + lastRoll.b}</b> · animacja na tablecie</p>}</div>}
           {leader && <><Controls players={state.players} change={room.change} />{cards('grid-cols-2')}</>}
-          {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} transferOnly />}
+          {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           <History entries={leader ? state.history.slice(0, 30) : state.history} onUndo={leader ? id => room.change({ type: 'undo', entryId: id }) : undefined} />
         </section>
         : settings.mode === 'central' ? <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,1fr)_520px]">
