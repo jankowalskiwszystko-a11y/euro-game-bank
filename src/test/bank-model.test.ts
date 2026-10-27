@@ -17,4 +17,12 @@ describe('Bank game rules', () => {
     const s = applyAction(state(), { type: 'transfer', playerId: 'a', targetId: 'b', amount: 100 });
     expect(applyAction(s, { type: 'undo', entryId: s.history[0]?.id ?? '' }).players.map(p => p.balance)).toEqual([0, 0]);
   });
+});import { canPlayerAct, canHostRoll } from '@/lib/bank-model';
+describe('Game modes', () => {
+  const withMode = (mode: 'central' | 'kiosk' | 'free', dice = true): BankState => ({ ...state(), settings: { mode, dice, leaderId: 'a' } });
+  it('central: phones cannot act or roll', () => { expect(canPlayerAct(withMode('central'), 'a', { type: 'roll' })).toBe(false); expect(canPlayerAct(withMode('central'), 'a', { type: 'op', playerId: 'a', amount: 5 })).toBe(false); });
+  it('kiosk: leader can do bank ops and roll, others not', () => { expect(canPlayerAct(withMode('kiosk'), 'a', { type: 'op', playerId: 'b', amount: 5 })).toBe(true); expect(canPlayerAct(withMode('kiosk'), 'b', { type: 'roll' })).toBe(false); expect(canPlayerAct(withMode('kiosk'), 'a', { type: 'roll' })).toBe(true); });
+  it('free: players transfer only from own account', () => { expect(canPlayerAct(withMode('free'), 'b', { type: 'transfer', playerId: 'b', targetId: 'a', amount: 5 })).toBe(true); expect(canPlayerAct(withMode('free'), 'b', { type: 'transfer', playerId: 'a', targetId: 'b', amount: 5 })).toBe(false); });
+  it('dice off blocks everyone; free mode tablet cannot roll', () => { expect(canPlayerAct(withMode('free', false), 'b', { type: 'roll' })).toBe(false); expect(canHostRoll(withMode('free'))).toBe(false); expect(canHostRoll(withMode('kiosk'))).toBe(true); });
+  it('roll gives two dice 1-6', () => { const r = applyAction(state(), { type: 'roll' }).roll!; expect([r.a, r.b].every(n => n >= 1 && n <= 6)).toBe(true); });
 });

@@ -5,7 +5,7 @@ export type Settings = { mode: GameMode; dice: boolean; leaderId: string | null 
 export type Roll = { id: string; a: number; b: number; by: string; time: number };
 export type BankState = { players: Player[]; history: Entry[]; settings?: Settings; roll?: Roll | null };
 export type RoomView = { code: string; role: 'host' | 'player'; playerId: string | null; state: BankState; version: number; settings: Settings; roll: Roll | null };
-export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll'; playerId?: string; targetId?: string; amount?: number; name?: string; entryId?: string; settings?: Partial<Settings> };
+export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll'; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
 export const START_BONUS = 250;
 export const defaultSettings = (): Settings => ({ mode: 'central', dice: false, leaderId: null });
 export const getSettings = (s: BankState): Settings => ({ ...defaultSettings(), ...s.settings });
