@@ -19,7 +19,7 @@ export function canPlayerAct(s: BankState, playerId: string | null, a: Action): 
   const st = getSettings(s);
   if (a.type === 'roll') return st.dice && (st.mode === 'free' || isLeader(s, playerId));
   if (isLeader(s, playerId)) return ['op', 'start', 'transfer', 'undo'].includes(a.type);
-  if (st.mode === 'free') return a.type === 'transfer' && a.playerId === playerId;
+  if (st.mode === 'free') return (a.type === 'transfer' || a.type === 'op') && a.playerId === playerId;
   return false;
 }
 export function canHostRoll(s: BankState) { const st = getSettings(s); return st.dice && st.mode !== 'free'; }
