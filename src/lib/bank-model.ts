@@ -5,7 +5,7 @@ export type Settings = { mode: GameMode; dice: boolean; leaderId: string | null;
 export type Roll = { id: string; a: number; b: number; by: string; time: number };
 /** Turn order: 'setup' = everyone rolls once to decide order; 'play' = normal turns. skip = turns a player still waits. */
 export type Turn = { phase: 'setup' | 'play'; order: string[]; current: number; setup: Record<string, number>; skip: Record<string, number>; note: string };
-export type BankState = { players: Player[]; history: Entry[]; settings?: Settings; roll?: Roll | null; turn?: Turn | null };
+export type BankState = { players: Player[]; history: Entry[]; settings?: Settings; roll?: Roll | null; turn?: Turn | null | undefined };
 export type RoomView = { code: string; role: 'host' | 'player'; playerId: string | null; state: BankState; version: number; settings: Settings; roll: Roll | null };
 export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll' | 'turns' | 'skip' | 'next' | 'endTurns'; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
 export const START_BONUS = 250;

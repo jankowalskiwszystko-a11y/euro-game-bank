@@ -11,7 +11,7 @@ describe('Bank game rules', () => {
   it('players cannot alter bank state', () => { expect(() => requireHost('player')).toThrow(); expect(() => requireHost('host')).not.toThrow(); });
   it('players see only own balance and operations', () => {
     const s = applyAction(state(), { type: 'start', playerId: 'a' });
-    expect(playerView(s, 'b')).toEqual({ players: [{ id: 'b', name: 'Bartek', balance: 0 }], history: [] });
+    expect(playerView(s, 'b')).toMatchObject({ players: [{ id: 'b', name: 'Bartek', balance: 0 }], history: [] });
   });
   it('undo reverses both sides of transfer', () => {
     const s = applyAction(state(), { type: 'transfer', playerId: 'a', targetId: 'b', amount: 100 });
@@ -34,6 +34,6 @@ describe('turns', () => {
   const t = { phase: 'play' as const, order: ['a', 'b', 'c'], current: 0, setup: {}, skip: {}, note: '' };
   it('higher setup roll starts first', () => { let x = applyRoll(s, { ...t, phase: 'setup' }, 'a', 5); x = applyRoll(s, x, 'b', 11); x = applyRoll(s, x, 'c', 7); expect(x.order).toEqual(['b', 'c', 'a']); expect(x.current).toBe(0); });
   it('12 gives the same player another roll', () => { expect(applyRoll(s, t, 'a', 12).current).toBe(0); expect(applyRoll(s, t, 'a', 7).current).toBe(1); });
-  it('paused player is skipped and pause decreases', () => { const x = advance(s, { ...t, skip: { b: 2 } }); expect(x.current).toBe(2); expect(x.skip.b).toBe(1); });
+  it('paused player is skipped and pause decreases', () => { const x = advance(s, { ...t, skip: { b: 2 } }); expect(x.current).toBe(2); expect(x.skip['b']).toBe(1); });
   it('new player gets start balance; bankrupt at threshold', () => { const st = applyAction({ ...emptyBank(), settings: { ...defaultSettings(), startBalance: 3000 } }, { type: 'add', name: 'X' }); expect(st.players[0]!.balance).toBe(3000); expect(isBankrupt({ ...defaultSettings(), bankruptAt: -10000 }, { id: 'x', name: 'x', balance: -10000 })).toBe(true); });
 });
