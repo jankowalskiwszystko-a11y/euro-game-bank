@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
-import { fmt, START_BONUS, type Player, type Entry, type Action, type GameMode, type Settings, type Roll } from "@/lib/bank-model";
+import { fmt, START_BONUS, defaultSettings, currentRoller, isBankrupt, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { Switch } from "@/components/ui/switch";
 import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices } from "lucide-react";
 
