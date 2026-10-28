@@ -190,10 +190,10 @@ function Controls({ players, change, fixedSender }: { players: Player[]; change:
     <p className="min-h-6 break-words text-center font-bold">{sel ? mode === 'transfer' ? `${sel.name} → ${tgt?.name ?? 'wybierz odbiorcę'}` : sel.name : 'Wybierz gracza'}</p>
     {!fixedSender && <Button disabled={!sel} onClick={() => { if (sel) change({ type: 'start', playerId: sel.id }); }} className="h-auto w-full justify-between gap-2 whitespace-normal py-2 text-left"><ArrowRight /><b className="text-sm">Przejście przez START</b><b className="shrink-0 text-xl">+{START_BONUS} €</b></Button>}
     <div aria-label="Kwota" aria-live="polite" className="bank-input w-full py-1.5 text-center text-3xl font-black tabular-nums text-gold">{value ? `${value.toLocaleString('pl-PL')} €` : '0 €'}</div>
-    {mode === 'bank' ? <div className="grid grid-cols-2 gap-2"><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: -value })) setAmount(''); }} variant="destructive" className="h-12 text-base font-black">− Pożycza</Button><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: value })) setAmount(''); }} className="h-12 bg-success text-destructive-foreground text-base font-black hover:bg-success/80">+ Spłaca</Button></div>
+    {mode === 'bank' ? <div className="grid grid-cols-2 gap-2"><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: -value })) setAmount(''); }} variant="destructive" className="h-12 text-base font-black">− Wydaję</Button><Button disabled={!sel || !value} onClick={() => { if (sel && change({ type: 'op', playerId: sel.id, amount: value })) setAmount(''); }} className="h-12 bg-success text-destructive-foreground text-base font-black hover:bg-success/80">+ Zarabiam</Button></div>
       : <Button disabled={!sel || !tgt || !value} onClick={() => { if (sel && tgt && change({ type: 'transfer', playerId: sel.id, targetId: tgt.id, amount: value })) { setAmount(''); setTarget(null); } }} className="h-12 w-full font-black">Przelej {value ? `${value} €` : ''}<ArrowRight /></Button>}
-    <div className="grid grid-cols-4 gap-1.5">{[10, 20, 50, 100, 200, 500, 1000].map(q => <Button key={q} variant="ghost" className="h-9 border border-success/40 text-success hover:bg-success/10" onClick={() => setAmount(String(Math.min(99999999, value + q)))}>+{q}</Button>)}<Button variant="ghost" className="h-9 border border-foreground/20" onClick={() => setAmount('')}>C</Button></div>
-    <div className="grid grid-cols-3 gap-1.5">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map(k => <Button key={k} variant="ghost" aria-label={k === '⌫' ? 'Usuń cyfrę' : k} className="h-10 border border-foreground/15 text-xl font-black hover:bg-foreground/10" onClick={() => setAmount(a => k === '⌫' ? a.slice(0, -1) : (a + k).replace(/^0+/, '').slice(0, 8))}>{k}</Button>)}</div>
+    <div className="grid grid-cols-4 gap-2">{[10, 20, 50, 100, 200, 500, 1000].map(q => <Button key={q} variant="ghost" className="h-12 border border-success/40 text-base font-bold text-success hover:bg-success/10" onClick={() => setAmount(String(Math.min(99999999, value + q)))}>+{q}</Button>)}<Button variant="ghost" className="h-12 border border-foreground/20 text-base font-bold" onClick={() => setAmount('')}>C</Button></div>
+    <div className="grid grid-cols-3 gap-2">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map(k => <Button key={k} variant="ghost" aria-label={k === '⌫' ? 'Usuń cyfrę' : k} className="h-16 border border-foreground/15 text-3xl font-black hover:bg-foreground/10" onClick={() => setAmount(a => k === '⌫' ? a.slice(0, -1) : (a + k).replace(/^0+/, '').slice(0, 8))}>{k}</Button>)}</div>
   </section>;
 }
 
@@ -203,8 +203,35 @@ function HostSettings({ settings, players, change }: { settings: Settings; playe
     <div className="grid grid-cols-3 gap-1 rounded-lg bg-foreground/10 p-1">{MODES.map(m => <Button key={m.id} title={m.hint} variant={settings.mode === m.id ? 'default' : 'ghost'} className="h-auto flex-col gap-0 whitespace-normal py-2 hover:bg-foreground/10" onClick={() => set({ mode: m.id })}><span className="font-black">{m.label}</span><span className="hidden text-[11px] font-normal opacity-70 sm:block">{m.hint}</span></Button>)}</div>
     <div className="flex flex-wrap items-center gap-3">
       {settings.mode === 'kiosk' && <label className="flex items-center gap-2 text-sm font-bold"><Crown className="h-4 w-4 text-gold" />Lider:<select value={settings.leaderId ?? ''} onChange={e => set({ leaderId: e.target.value || null })} className="bank-input min-h-10 py-1"><option value="">— wybierz —</option>{players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+      <label className="flex items-center gap-2 text-sm font-bold">Start €<input type="number" inputMode="numeric" aria-label="Kwota początkowa" value={settings.startBalance} onChange={e => set({ startBalance: Math.trunc(Number(e.target.value) || 0) })} className="bank-input min-h-10 w-28 py-1" /></label>
+      <label className="flex items-center gap-2 text-sm font-bold">💀 Bankructwo €<input type="number" inputMode="numeric" aria-label="Próg bankructwa" placeholder="brak" value={settings.bankruptAt ?? ''} onChange={e => set({ bankruptAt: e.target.value === '' ? null : -Math.abs(Math.trunc(Number(e.target.value) || 0)) })} className="bank-input min-h-10 w-28 py-1" /></label>
       <label className="flex items-center gap-2 text-sm font-bold"><Dices className="h-4 w-4 text-gold" />Kości<Switch checked={settings.dice} onCheckedChange={v => set({ dice: v })} /></label>
     </div>
+  </section>;
+}
+
+function TurnBanner({ state, myId }: { state: BankState; myId: string | null }) {
+  const t = state.turn; if (!t) return null;
+  const id = currentRoller(state);
+  const name = state.players.find(p => p.id === id)?.name ?? (id ? 'inny gracz' : '—');
+  return <div className="rounded-lg border border-gold/40 bg-gold/10 p-3 text-center">
+    <p className="text-xs font-bold uppercase text-gold">{t.phase === 'setup' ? 'Rzut o kolejność' : 'Kolejka'}</p>
+    <p className="text-xl font-black">{id && id === myId ? '🎲 Twój ruch!' : `Rzuca: ${name}`}</p>
+    {myId && t.skip[myId] ? <p className="text-sm font-bold text-destructive">Pauzujesz jeszcze {t.skip[myId]} kolejk{t.skip[myId] === 1 ? 'ę' : 'i'}</p> : null}
+    {t.note && <p key={t.note} className="animate-pop mt-1 text-sm font-bold text-gold">{t.note}</p>}
+  </div>;
+}
+function TurnPanel({ state, change }: { state: BankState; change: (a: Action) => boolean }) {
+  const t = state.turn;
+  if (!t) return <div className="mb-5"><Button onClick={() => change({ type: 'turns' })} disabled={!state.players.length} className="h-12 w-full font-black">🎲 Zacznij grę: rzut o kolejność</Button></div>;
+  const names = (id: string) => state.players.find(p => p.id === id)?.name ?? '?';
+  return <section className="bank-panel mb-5 space-y-3 rounded-lg border border-gold/30 p-3">
+    <TurnBanner state={state} myId={null} />
+    <ol className="grid gap-2 sm:grid-cols-2">{t.order.map((id, i) => <li key={id} className={`flex items-center justify-between gap-2 rounded-lg border p-2 ${currentRoller(state) === id ? 'border-gold bg-gold/10' : 'border-foreground/15'}`}>
+      <b className="min-w-0 truncate">{t.phase === 'play' ? `${i + 1}. ` : ''}{names(id)}{t.phase === 'setup' && t.setup[id] !== undefined ? ` · ${t.setup[id]}` : ''}</b>
+      {t.phase === 'play' && <label className="flex shrink-0 items-center gap-1 text-xs">⏸ Pauza<select aria-label={`Pauza ${names(id)}`} value={t.skip[id] ?? 0} onChange={e => change({ type: 'skip', playerId: id, amount: Number(e.target.value) })} className="bank-input min-h-9 py-0">{[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
+    </li>)}</ol>
+    <div className="grid grid-cols-2 gap-2">{t.phase === 'play' && <Button onClick={() => change({ type: 'next' })} className="h-11 font-black">Następny gracz <ArrowRight /></Button>}<Button variant="ghost" onClick={() => { if (confirm('Zakończyć kolejki?')) change({ type: 'endTurns' }); }} className="h-11 border border-foreground/20">Zakończ kolejki</Button></div>
   </section>;
 }
 
@@ -234,16 +261,17 @@ function Bank() {
     if (Object.keys(effects).length) setFx(effects);
   }, [room.view?.state]);
   const state = room.view?.state ?? { players: [], history: [] };
-  const settings = room.view?.settings ?? { mode: 'central' as GameMode, dice: false, leaderId: null };
+  const settings: Settings = { ...defaultSettings(), ...room.view?.settings };
+  const roller = currentRoller(state);
   const host = room.view?.role === 'host';
   const myId = room.view?.playerId ?? null;
   const me = state.players.find(p => p.id === myId);
   const leader = settings.mode === 'kiosk' && !!myId && settings.leaderId === myId;
-  const canRoll = settings.dice && (host ? settings.mode !== 'free' : settings.mode === 'free' || leader);
+  const canRoll = settings.dice && (host ? settings.mode !== 'free' : leader || (settings.mode === 'free' && (!state.turn || roller === myId)));
   const roll = () => room.change({ type: 'roll' });
   const totalDebt = state.players.reduce((sum, p) => sum + Math.min(0, p.balance), 0);
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
-  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={false} target={false} fx={fx[p.id]} onClick={() => {}} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p></div>)}</div>;
+  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={false} target={false} fx={fx[p.id]} onClick={() => {}} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{isBankrupt(settings, p) ? '💀 BANKRUT · ' : ''}{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p></div>)}</div>;
   const lastRoll = room.view?.roll;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -267,11 +295,11 @@ function Bank() {
         </div>
       </section> : !room.view ? <div className="py-16 text-center"><Wifi className="mx-auto mb-4 animate-pulse text-gold" /><p className="font-bold">{room.status === 'offline' ? 'Brak połączenia z hostem' : 'Łączenie z tabletem…'}</p></div> : <>
         <div className="my-5 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
-        {host && <HostSettings settings={settings} players={state.players} change={room.change} />}
+        {host && <HostSettings settings={settings} players={state.players} change={room.change} />}{host && settings.dice && <TurnPanel state={state} change={room.change} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-5 py-2">
-          <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div><p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>
-          {canRoll && <div><RollButton onRoll={roll} />{lastRoll && <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">Ostatni rzut ({lastRoll.by}): <b className="text-gold">{lastRoll.a} + {lastRoll.b} = {lastRoll.a + lastRoll.b}</b> · animacja na tablecie</p>}</div>}
+          <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div>{isBankrupt(settings, me) && <p className="animate-pop mt-2 text-2xl font-black text-destructive">💀 BANKRUT</p>}<p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>
+          {state.turn && <TurnBanner state={state} myId={myId} />}{canRoll && <div><RollButton onRoll={roll} />{lastRoll && (settings.mode === 'free' ? <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">🎲 Rzucono ({lastRoll.by}) — wynik zobacz na tablecie</p> : <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">Ostatni rzut ({lastRoll.by}): <b className="text-gold">{lastRoll.a} + {lastRoll.b} = {lastRoll.a + lastRoll.b}</b></p>)}</div>}
           {leader && <><Controls players={state.players} change={room.change} />{cards('grid-cols-2')}</>}
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           <History entries={leader ? state.history.slice(0, 30) : state.history} onUndo={leader ? id => room.change({ type: 'undo', entryId: id }) : undefined} />
