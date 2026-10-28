@@ -8,14 +8,14 @@ vi.mock('@/hooks/use-bank-room', () => ({ useBankRoom: vi.fn() }));
 
 const initial = (): BankState => ({
   players: [{ id: 'a', name: 'Anna', balance: 0 }, { id: 'b', name: 'Bartek', balance: 0 }],
-  history: [], settings: { mode: 'free', dice: false, leaderId: null },
+  history: [], settings: { mode: 'free', dice: false, leaderId: null, startBalance: 0, bankruptAt: null },
 });
 let state: BankState;
 let change: ReturnType<typeof vi.fn<(action: Action) => boolean>>;
 
 function open(role: 'host' | 'player' = 'player') {
   vi.mocked(useBankRoom).mockReturnValue({
-    view: { code: 'test', role, playerId: role === 'player' ? 'a' : null, state, version: 0, settings: { mode: role === 'host' ? 'central' : 'free', dice: false, leaderId: null }, roll: null },
+    view: { code: 'test', role, playerId: role === 'player' ? 'a' : null, state, version: 0, settings: { mode: role === 'host' ? 'central' : 'free', dice: false, leaderId: null, startBalance: 0, bankruptAt: null }, roll: null },
     status: 'online', error: '', connections: [], savedHost: false, started: true, role,
     change, host: vi.fn(), join: vi.fn(), choose: vi.fn(), reconnect: vi.fn(), leave: vi.fn(),
   });
@@ -34,14 +34,14 @@ describe('Player banking in Każdy mode', () => {
   it('borrows 100 euros from the selected player account', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: '+100' }));
-    fireEvent.click(screen.getByRole('button', { name: '− Pożycza' }));
+    fireEvent.click(screen.getByRole('button', { name: '− Wydaję' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: -100 });
     expect(state.players.map(p => p.balance)).toEqual([-100, 0]);
   });
   it('repays 100 euros to the selected player account', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: '+100' }));
-    fireEvent.click(screen.getByRole('button', { name: '+ Spłaca' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Zarabiam' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: 100 });
     expect(state.players.map(p => p.balance)).toEqual([100, 0]);
   });
