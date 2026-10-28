@@ -28,7 +28,7 @@ describe('Game modes', () => {
   it('roll gives two dice 1-6', () => { const r = applyAction(state(), { type: 'roll' }).roll!; expect([r.a, r.b].every(n => n >= 1 && n <= 6)).toBe(true); });
 });
 
-import { advance, applyRoll } from '@/lib/bank-model';
+import { advance, applyRoll, defaultSettings, isBankrupt } from '@/lib/bank-model';
 describe('turns', () => {
   const s = { players: [{ id: 'a', name: 'A', balance: 0 }, { id: 'b', name: 'B', balance: 0 }, { id: 'c', name: 'C', balance: 0 }], history: [] };
   const t = { phase: 'play' as const, order: ['a', 'b', 'c'], current: 0, setup: {}, skip: {}, note: '' };
