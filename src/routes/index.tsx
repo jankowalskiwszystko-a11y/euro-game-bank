@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
-import { fmt, START_BONUS, defaultSettings, currentRoller, isBankrupt, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
+import { fmt, START_BONUS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { Switch } from "@/components/ui/switch";
-import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices } from "lucide-react";
+import { playSound, useMuted } from "@/lib/sounds";
+import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -107,7 +108,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
         className="absolute right-3 top-1 text-2xl text-foreground/50 transition hover:text-destructive"
         aria-label="Usuń gracza"
       >×</span>
-      <div ref={wrap}>
+      <div ref={wrap} className={p.out ? 'opacity-40 grayscale' : ''}>
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
@@ -127,6 +128,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
           {fx.text}
         </span>
       )}
+      {p.out && <span key={`out${p.id}`} className="animate-stamp pointer-events-none absolute inset-0 z-10 grid place-items-center"><span className="rotate-[-14deg] rounded-lg border-4 border-destructive px-4 py-1 text-3xl font-black uppercase tracking-widest text-destructive" style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>Bankrut</span></span>}
       {fx && fx.good && fx.text.includes(String(START_BONUS)) && <CoinBurst key={`c${fx.key}`} k={fx.key} />}
     </Button>
   );
@@ -174,7 +176,8 @@ function RollButton({ onRoll, className = "" }: { onRoll: () => void; className?
   return <Button onClick={onRoll} className={`h-14 w-full text-lg font-black ${className}`} style={{ background: "var(--gradient-gold)" }}><Dices />Rzuć kośćmi</Button>;
 }
 
-function Controls({ players, change, fixedSender }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string }) {
+function Controls({ players: all, change, fixedSender }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string }) {
+  const players = all.filter(p => !p.out);
   const [selected, setSelected] = useState<string | null>(fixedSender ?? null);
   const [target, setTarget] = useState<string | null>(null);
   const [mode, setMode] = useState<"bank" | "transfer">("bank");
@@ -271,20 +274,21 @@ function Bank() {
   const roll = () => room.change({ type: 'roll' });
   const totalDebt = state.players.reduce((sum, p) => sum + Math.min(0, p.balance), 0);
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
-  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={false} target={false} fx={fx[p.id]} onClick={() => {}} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{isBankrupt(settings, p) ? '💀 BANKRUT · ' : ''}{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p></div>)}</div>;
+  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={false} target={false} fx={fx[p.id]} onClick={() => {}} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-9 w-full border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-9 w-full border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
   const lastRoll = room.view?.roll;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <Stars size={900} className="animate-spin-slow absolute left-1/2 top-[-360px] -ml-[450px] opacity-[0.05]" />
     </div>
     {host && <DiceOverlay roll={lastRoll ?? null} />}
+    {room.view && <GameFx state={state} host={host} onRevive={id => room.change({ type: 'revive', playerId: id })} onReset={() => room.change({ type: 'reset' })} />}
     <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-foreground/15 pb-5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center"><Stars size={56} className="animate-spin-slow absolute inset-0" /><span className="text-xl font-black text-gold">€</span></div>
           <div className="min-w-0"><h1 className="shimmer-gold text-xl font-black uppercase sm:text-3xl">Bank Europejski</h1><p className="mt-1 text-xs text-foreground/60">Biznes po Europejsku</p></div>
         </div>
-        <div className="flex shrink-0 items-center gap-1"><FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
+        <div className="flex shrink-0 items-center gap-1">{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
       </header>
       {room.error && <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm"><span>{room.error}</span>{room.started && room.status === 'offline' && <Button onClick={room.reconnect} size="sm"><RotateCcw />Połącz ponownie</Button>}</div>}
       {!room.started ? <section className="mx-auto max-w-2xl py-10 sm:py-16">
@@ -298,7 +302,7 @@ function Bank() {
         {host && <HostSettings settings={settings} players={state.players} change={room.change} />}{host && settings.dice && <TurnPanel state={state} change={room.change} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-5 py-2">
-          <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div>{isBankrupt(settings, me) && <p className="animate-pop mt-2 text-2xl font-black text-destructive">💀 BANKRUT</p>}<p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>
+          <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div>{me.out && <p className="animate-pop mt-2 text-2xl font-black text-destructive">💀 BANKRUT</p>}<p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>
           {state.turn && <TurnBanner state={state} myId={myId} />}{canRoll && <div><RollButton onRoll={roll} />{lastRoll && (settings.mode === 'free' ? <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">🎲 Rzucono ({lastRoll.by}) — wynik zobacz na tablecie</p> : <p key={lastRoll.id} className="animate-slide-in mt-2 text-center text-sm text-foreground/70">Ostatni rzut ({lastRoll.by}): <b className="text-gold">{lastRoll.a} + {lastRoll.b} = {lastRoll.a + lastRoll.b}</b></p>)}</div>}
           {leader && <><Controls players={state.players} change={room.change} />{cards('grid-cols-2')}</>}
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
@@ -337,4 +341,62 @@ function FullscreenButton() {
     if (document.fullscreenElement) (document.exitFullscreen?.() ?? d.webkitExitFullscreen?.());
     else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.(); };
   return <Button variant="ghost" size="icon" title={full ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran'} aria-label="Pełny ekran" onClick={toggle} className="text-foreground/70 hover:bg-foreground/10">{full ? <Minimize/> : <Maximize/>}</Button>;
+}
+
+function MuteButton() {
+  const [muted, setMuted] = useMuted();
+  return <Button variant="ghost" size="icon" title={muted ? 'Włącz dźwięk' : 'Wycisz'} aria-label={muted ? 'Włącz dźwięk' : 'Wycisz'} onClick={() => setMuted(!muted)} className="text-foreground/70 hover:bg-foreground/10">{muted ? <VolumeX /> : <Volume2 />}</Button>;
+}
+
+/** Bankruptcy and game-over animations; sounds play only on the host tablet. */
+function GameFx({ state, host, onRevive, onReset }: { state: BankState; host: boolean; onRevive: (id: string) => void; onReset: () => void }) {
+  const prev = useRef<{ out: Set<string>; bal: Record<string, number>; hist: string | undefined } | null>(null);
+  const [fallen, setFallen] = useState<Player | null>(null);
+  const [hidden, setHidden] = useState<string | null>(null);
+  const champ = winner(state);
+  useEffect(() => {
+    const out = new Set(state.players.filter(p => p.out).map(p => p.id));
+    const bal = Object.fromEntries(state.players.map(p => [p.id, p.balance]));
+    const before = prev.current; prev.current = { out, bal, hist: state.history[0]?.id };
+    if (!before) return;
+    const newly = state.players.find(p => p.out && !before.out.has(p.id));
+    if (newly) {
+      setFallen(newly);
+      if (host) playSound(winner(state) ? 'win' : 'bankrupt');
+      const t = setTimeout(() => setFallen(f => f?.id === newly.id ? null : f), 3800);
+      return () => clearTimeout(t);
+    }
+    if (host && state.history[0] && state.history[0].id !== before.hist) {
+      const e = state.history[0];
+      playSound(e.kind === 'start' ? 'start' : e.kind === 'transfer' ? 'coin' : e.amount < 0 ? 'down' : 'coin');
+    }
+  }, [state, host]);
+  const key = champ ? champ.id + state.players.filter(p => p.out).length : null;
+  if (champ && key !== hidden) {
+    const losers = state.players.filter(p => p.out);
+    return <div className="animate-fade-in fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-eu-deep/90 p-6 backdrop-blur-md">
+      <div className="pointer-events-none absolute inset-0" aria-hidden>{Array.from({ length: 40 }).map((_, i) => <span key={i} className="animate-confetti absolute top-[-20px] h-3 w-2 rounded-sm" style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 10) * 0.25}s`, background: i % 3 ? 'var(--gold)' : 'var(--success)' } as CSSProperties} />)}</div>
+      <div className="relative text-center">
+        <Stars size={260} className="animate-spin-slow absolute left-1/2 top-1/2 -ml-[130px] -mt-[160px] opacity-60" />
+        <p className="animate-pop text-8xl">🏆</p>
+        <p className="mt-4 text-sm font-bold uppercase tracking-widest text-foreground/70">Koniec gry · wygrywa</p>
+        <h2 className="animate-pop shimmer-gold mt-2 break-words text-5xl font-black sm:text-7xl">{champ.name}</h2>
+        <p className="mt-3 text-3xl font-black tabular-nums text-success">{fmt(champ.balance)}</p>
+        {host && <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          {losers.map(l => <Button key={l.id} variant="ghost" onClick={() => onRevive(l.id)} className="h-12 border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć {l.name}</Button>)}
+          <Button onClick={() => { if (confirm('Nowa gra? Salda zostaną wyzerowane.')) onReset(); }} className="h-12 font-black" style={{ background: 'var(--gradient-gold)' }}>Nowa gra</Button>
+          <Button variant="ghost" onClick={() => setHidden(key)} className="h-12 border border-foreground/20">Zamknij</Button>
+        </div>}
+      </div>
+    </div>;
+  }
+  if (!fallen) return null;
+  return <div className="animate-fade-in fixed inset-0 z-[55] grid place-items-center bg-destructive/25 backdrop-blur-sm" onClick={() => setFallen(null)}>
+    <div className="animate-shake text-center">
+      <p className="text-8xl">💀</p>
+      <p className="animate-stamp mt-4 inline-block rotate-[-8deg] rounded-xl border-8 border-destructive px-8 py-2 text-6xl font-black uppercase text-destructive">Bankrut</p>
+      <p className="mt-5 text-3xl font-black">{fallen.name} odpada z gry</p>
+      {host && <Button onClick={e => { e.stopPropagation(); onRevive(fallen.id); setFallen(null); }} variant="ghost" className="mt-6 h-12 border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button>}
+    </div>
+  </div>;
 }

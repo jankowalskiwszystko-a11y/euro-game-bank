@@ -1,4 +1,4 @@
-export type Player = { id: string; name: string; balance: number };
+export type Player = { id: string; name: string; balance: number; out?: boolean | undefined };
 export type Entry = { id: string; kind: 'op' | 'start' | 'transfer'; changes: { id: string; amount: number }[]; label: string; amount: number; time: number };
 export type GameMode = 'central' | 'kiosk' | 'free';
 export type Settings = { mode: GameMode; dice: boolean; leaderId: string | null; startBalance: number; bankruptAt: number | null };
@@ -7,13 +7,17 @@ export type Roll = { id: string; a: number; b: number; by: string; time: number 
 export type Turn = { phase: 'setup' | 'play'; order: string[]; current: number; setup: Record<string, number>; skip: Record<string, number>; note: string };
 export type BankState = { players: Player[]; history: Entry[]; settings?: Settings; roll?: Roll | null; turn?: Turn | null | undefined };
 export type RoomView = { code: string; role: 'host' | 'player'; playerId: string | null; state: BankState; version: number; settings: Settings; roll: Roll | null };
-export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll' | 'turns' | 'skip' | 'next' | 'endTurns'; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
+export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll' | 'turns' | 'skip' | 'next' | 'endTurns' | 'bankrupt' | 'revive'; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
 export const START_BONUS = 250;
 export const defaultSettings = (): Settings => ({ mode: 'central', dice: false, leaderId: null, startBalance: 0, bankruptAt: null });
 export const getSettings = (s: BankState): Settings => ({ ...defaultSettings(), ...s.settings });
 export const emptyBank = (): BankState => ({ players: [], history: [] });
 export const fmt = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('pl-PL')} €`;
 export const isBankrupt = (s: Settings, p: Player) => s.bankruptAt !== null && p.balance <= s.bankruptAt;
+/** Players still in the game. */
+export const activePlayers = (s: BankState) => s.players.filter(p => !p.out);
+/** Game is over when at least 2 players played and only one (or none) remains. */
+export function winner(s: BankState): Player | null { if (s.players.length < 2) return null; const a = activePlayers(s); return a.length === 1 ? a[0]! : null; }
 export function requireHost(role: string) { if (role !== 'host') throw new Error('Tylko host może zmieniać salda.'); }
 export const isLeader = (s: BankState, playerId: string | null) => { const st = getSettings(s); return st.mode === 'kiosk' && !!playerId && st.leaderId === playerId; };
 /** Player who should roll now (null when turns are off or setup is finished for everyone). */
@@ -46,6 +50,7 @@ export function advance(s: BankState, t: Turn): Turn {
   for (let i = 0; i < t.order.length * 4; i++) {
     cur = (cur + 1) % t.order.length;
     const id = t.order[cur]!;
+    if (s.players.find(p => p.id === id)?.out) continue;
     if ((skip[id] ?? 0) > 0) { skip[id]! -= 1; skipped.push(nameOf(s, id)); continue; }
     break;
   }
@@ -83,7 +88,11 @@ export function applyAction(state: BankState, action: Action): BankState {
     const turn = state.turn && rollerId ? applyRoll(state, state.turn, rollerId, a + b) : state.turn;
     return { ...state, turn, roll: { id: crypto.randomUUID(), a, b, by, time: Date.now() } };
   }
-  if (action.type === 'reset') return { ...state, players: state.players.map(p => ({ ...p, balance: st.startBalance })), history: [], turn: null };
+  if (action.type === 'bankrupt' || action.type === 'revive') {
+    if (!state.players.some(p => p.id === action.playerId)) throw new Error('Wybierz gracza.');
+    return { ...state, players: state.players.map(p => p.id === action.playerId ? { ...p, out: action.type === 'bankrupt' } : p) };
+  }
+  if (action.type === 'reset') return { ...state, players: state.players.map(p => ({ ...p, balance: st.startBalance, out: false })), history: [], turn: null };
   if (action.type === 'add') {
     const name = action.name?.trim();
     if (!name) throw new Error('Wpisz imię gracza.');
@@ -112,5 +121,5 @@ export function applyAction(state: BankState, action: Action): BankState {
     label = `${player.name} → ${target.name}`;
   }
   const entry: Entry = { id: crypto.randomUUID(), kind: action.type === 'start' ? 'start' : action.type === 'transfer' ? 'transfer' : 'op', changes, label, amount, time: Date.now() };
-  return { ...state, players: state.players.map(p => ({ ...p, balance: p.balance + (changes.find(c => c.id === p.id)?.amount ?? 0) })), history: [entry, ...state.history].slice(0, 300) };
+  return { ...state, players: state.players.map(p => { const balance = p.balance + (changes.find(c => c.id === p.id)?.amount ?? 0); return { ...p, balance, out: p.out || (balance !== p.balance && isBankrupt(st, { ...p, balance })) }; }), history: [entry, ...state.history].slice(0, 300) };
 }
