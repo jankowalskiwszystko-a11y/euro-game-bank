@@ -37,3 +37,26 @@ describe('turns', () => {
   it('paused player is skipped and pause decreases', () => { const x = advance(s, { ...t, skip: { b: 2 } }); expect(x.current).toBe(2); expect(x.skip['b']).toBe(1); });
   it('new player gets start balance; bankrupt at threshold', () => { const st = applyAction({ ...emptyBank(), settings: { ...defaultSettings(), startBalance: 3000 } }, { type: 'add', name: 'X' }); expect(st.players[0]!.balance).toBe(3000); expect(isBankrupt({ ...defaultSettings(), bankruptAt: -10000 }, { id: 'x', name: 'x', balance: -10000 })).toBe(true); });
 });
+
+import { applyAction as act2, winner as win2, emptyBank as eb2 } from '@/lib/bank-model';
+describe('bankructwo', () => {
+  const three = () => ['A', 'B', 'C'].reduce((s, n) => act2(s, { type: 'add', name: n }), eb2());
+  it('przy 3 graczach jeden bankrut nie kończy gry', () => {
+    const s = act2(three(), { type: 'bankrupt', playerId: three().players[0]!.id });
+    const st = three(); const s2 = act2(st, { type: 'bankrupt', playerId: st.players[0]!.id });
+    expect(win2(s2)).toBeNull(); expect(s).toBeTruthy();
+  });
+  it('gdy zostaje jeden gracz, jest koniec gry; przywrócenie go cofa', () => {
+    let s = three();
+    s = act2(s, { type: 'bankrupt', playerId: s.players[0]!.id });
+    s = act2(s, { type: 'bankrupt', playerId: s.players[1]!.id });
+    expect(win2(s)?.name).toBe('C');
+    s = act2(s, { type: 'revive', playerId: s.players[1]!.id });
+    expect(win2(s)).toBeNull();
+  });
+  it('przekroczenie progu bankructwa oznacza gracza jako bankruta', () => {
+    let s = act2(three(), { type: 'settings', settings: { bankruptAt: -500 } });
+    s = act2(s, { type: 'op', playerId: s.players[0]!.id, amount: -500 });
+    expect(s.players[0]!.out).toBe(true);
+  });
+});
