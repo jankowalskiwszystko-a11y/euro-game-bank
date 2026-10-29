@@ -141,14 +141,50 @@ const MODES: { id: GameMode; label: string; hint: string }[] = [
 ];
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-function Die({ n, size = 120, delay = 0, spinKey }: { n: number; size?: number; delay?: number; spinKey: string }) {
-  return <div key={spinKey} className="animate-dice grid grid-cols-3 grid-rows-3 rounded-2xl p-[12%]" style={{ width: size, height: size, animationDelay: `${delay}ms`, background: "linear-gradient(145deg, oklch(0.98 0.01 95), oklch(0.86 0.03 95))", boxShadow: "var(--shadow-gold), inset 0 -6px 12px oklch(0 0 0 / 18%)" }}>
-    {Array.from({ length: 9 }).map((_, i) => <span key={i} className="m-auto rounded-full" style={{ width: '62%', height: '62%', background: PIPS[n]?.includes(i) ? 'var(--eu-deep)' : 'transparent' }} />)}
+/** Cube face transforms and the cube rotation that brings each value to the front. */
+const FACES: Record<number, string> = { 1: 'rotateY(0deg)', 6: 'rotateY(180deg)', 2: 'rotateY(90deg)', 5: 'rotateY(-90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)' };
+const SHOW: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
+function Die3D({ n, size, delay, rollId, dir }: { n: number; size: number; delay: number; rollId: string; dir: 1 | -1 }) {
+  const cube = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [x, y] = SHOW[n]!;
+    const spinX = 360 * (3 + Math.floor(Math.random() * 2)), spinY = 360 * (2 + Math.floor(Math.random() * 2)) * dir;
+    const end = `rotateX(${x - 12}deg) rotateY(${y + 18 * dir}deg)`;
+    cube.current?.animate([
+      { transform: `rotateX(${x - spinX}deg) rotateY(${y - spinY}deg) rotateZ(${200 * dir}deg)` },
+      { transform: `rotateX(${x - spinX * 0.35}deg) rotateY(${y - spinY * 0.4}deg) rotateZ(${60 * dir}deg)`, offset: 0.45 },
+      { transform: `rotateX(${x - 30}deg) rotateY(${y + 40 * dir}deg) rotateZ(${-8 * dir}deg)`, offset: 0.8 },
+      { transform: end },
+    ], { duration: 1600, delay, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' });
+    body.current?.animate([
+      { transform: `translate(${-260 * dir}px, 260px) scale(.4)`, opacity: 0 },
+      { transform: `translate(${-120 * dir}px, -140px) scale(1.15)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(${-40 * dir}px, 0) scale(1)`, offset: 0.45 },
+      { transform: `translate(${-10 * dir}px, -50px)`, offset: 0.6 },
+      { transform: 'translate(0, 0)', offset: 0.75 },
+      { transform: 'translate(0, -12px)', offset: 0.85 },
+      { transform: 'translate(0, 0)' },
+    ], { duration: 1600, delay, easing: 'ease-out', fill: 'both' });
+  }, [rollId]);
+  const face = (v: number) => <div key={v} className="absolute inset-0 grid grid-cols-3 grid-rows-3 rounded-[18%] p-[13%]" style={{ transform: `${FACES[v]} translateZ(${size / 2}px)`, background: "radial-gradient(circle at 30% 25%, oklch(1 0 0), oklch(0.9 0.02 90) 60%, oklch(0.78 0.04 85))", boxShadow: "inset 0 0 0 2px oklch(0.7 0.05 85 / 60%), inset 0 -8px 16px oklch(0 0 0 / 15%)", backfaceVisibility: 'hidden' }}>
+    {Array.from({ length: 9 }).map((_, i) => <span key={i} className="m-auto rounded-full" style={{ width: '64%', height: '64%', background: PIPS[v]?.includes(i) ? (v === 1 ? 'radial-gradient(circle at 35% 30%, oklch(0.65 0.22 25), oklch(0.4 0.18 25))' : 'radial-gradient(circle at 35% 30%, oklch(0.45 0.12 260), var(--eu-deep))') : 'transparent', boxShadow: PIPS[v]?.includes(i) ? 'inset 0 2px 3px oklch(0 0 0 / 50%)' : undefined }} />)}
   </div>;
+  return <div className="relative" style={{ width: size, height: size }}>
+    <div ref={body} className="relative h-full w-full" style={{ perspective: 900 }}>
+      <div ref={cube} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>{[1, 2, 3, 4, 5, 6].map(face)}</div>
+    </div>
+    <div className="dice-shadow absolute -bottom-10 left-1/2 h-6 -translate-x-1/2 rounded-[50%]" style={{ width: size * 0.9, background: 'radial-gradient(oklch(0 0 0 / 55%), transparent 70%)', animationDelay: `${delay}ms` }} />
+  </div>;
+}
+function Sparks({ gold }: { gold: boolean }) {
+  return <div className="pointer-events-none absolute left-1/2 top-1/2" aria-hidden>{Array.from({ length: gold ? 40 : 22 }).map((_, i) => {
+    const a = Math.random() * Math.PI * 2, r = 140 + Math.random() * (gold ? 320 : 180);
+    return <span key={i} className="animate-coin absolute h-2.5 w-2.5 rounded-full" style={{ background: i % 3 ? 'var(--gold)' : 'var(--success)', boxShadow: '0 0 12px var(--gold)', "--dx": `${Math.cos(a) * r}px`, "--dy": `${Math.sin(a) * r}px`, animationDelay: `${Math.random() * 120}ms` } as CSSProperties} />;
+  })}</div>;
 }
 function DiceOverlay({ roll }: { roll: Roll | null }) {
   const [shown, setShown] = useState<Roll | null>(null);
-  const [faces, setFaces] = useState<[number, number]>([1, 1]);
   const [done, setDone] = useState(false);
   const seen = useRef<string | null>(null);
   useEffect(() => {
@@ -157,18 +193,24 @@ function DiceOverlay({ roll }: { roll: Roll | null }) {
     seen.current = roll.id;
     if (first) return;
     setShown(roll); setDone(false); playSound('dice');
-    const iv = setInterval(() => setFaces([1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]), 90);
-    const t1 = setTimeout(() => { clearInterval(iv); setFaces([roll.a, roll.b]); setDone(true); }, 1300);
-    const t2 = setTimeout(() => setShown(s => s?.id === roll.id ? null : s), 5500);
-    return () => { clearInterval(iv); clearTimeout(t1); clearTimeout(t2); };
+    const t1 = setTimeout(() => { setDone(true); if (roll.a === roll.b) playDouble(); }, 1750);
+    const t2 = setTimeout(() => setShown(s => s?.id === roll.id ? null : s), 6000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [roll]);
   if (!shown) return null;
-  return <div className="animate-fade-in fixed inset-0 z-50 grid place-items-center bg-eu-deep/80 backdrop-blur-sm" onClick={() => setShown(null)}>
-    <div className="text-center">
-      <p className="mb-6 text-xl font-bold text-foreground/80">🎲 Rzuca: <b className="text-gold">{shown.by}</b></p>
-      <div className="flex justify-center gap-8"><Die n={faces[0]} size={150} spinKey={shown.id + 'a'} /><Die n={faces[1]} size={150} delay={120} spinKey={shown.id + 'b'} /></div>
-      <p className={`mt-8 text-7xl font-black tabular-nums ${done ? 'animate-pop shimmer-gold' : 'text-foreground/30'}`}>{done ? `${shown.a} + ${shown.b} = ${shown.a + shown.b}` : '…'}</p>
-      {done && shown.a === shown.b && <p className="animate-pop mt-3 text-2xl font-black text-gold">DUBLET!</p>}
+  const dbl = shown.a === shown.b;
+  return <div className="animate-fade-in fixed inset-0 z-50 grid place-items-center overflow-hidden backdrop-blur-md" style={{ background: 'radial-gradient(circle at 50% 55%, oklch(0.32 0.1 155 / 92%), oklch(0.16 0.06 260 / 95%) 70%)' }} onClick={() => setShown(null)}>
+    <div className="pointer-events-none absolute inset-0 opacity-30" style={{ background: 'repeating-radial-gradient(circle at 50% 55%, transparent 0 40px, oklch(1 0 0 / 3%) 40px 41px)' }} />
+    <div className={`relative text-center ${done ? 'dice-land' : ''}`}>
+      <p className="mb-10 text-xl font-bold text-foreground/80">🎲 Rzuca: <b className="text-gold">{shown.by}</b></p>
+      <div className="relative flex justify-center gap-16">
+        <Die3D n={shown.a} size={150} delay={0} rollId={shown.id + 'a'} dir={1} />
+        <Die3D n={shown.b} size={150} delay={110} rollId={shown.id + 'b'} dir={-1} />
+        {done && <Sparks key={shown.id} gold={dbl} />}
+      </div>
+      <p className={`mt-16 text-7xl font-black tabular-nums ${done ? 'animate-stamp shimmer-gold' : 'animate-pulse text-foreground/30'}`}>{done ? <>{shown.a} + {shown.b} = <span className="text-8xl">{shown.a + shown.b}</span></> : '…'}</p>
+      {done && dbl && <p className="animate-stamp mt-4 text-4xl font-black text-gold" style={{ textShadow: '0 0 24px var(--gold)', animationDelay: '150ms' }}>✨ DUBLET! ✨</p>}
+      {done && shown.a + shown.b === 12 && <p className="animate-pop mt-2 text-lg font-bold text-success">Rzucasz ponownie!</p>}
     </div>
   </div>;
 }
