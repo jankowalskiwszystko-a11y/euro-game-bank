@@ -370,6 +370,7 @@ function GameFx({ state, host, onRevive, onReset }: { state: BankState; host: bo
       const e = state.history[0];
       playSound(e.kind === 'start' ? 'start' : e.kind === 'transfer' ? 'coin' : e.amount < 0 ? 'down' : 'coin');
     }
+    return undefined;
   }, [state, host]);
   const key = champ ? champ.id + state.players.filter(p => p.out).length : null;
   if (champ && key !== hidden) {

@@ -192,3 +192,7 @@
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @utility animate-dice { animation: dice-tumble 1.3s cubic-bezier(.3,.8,.4,1) both; }
 @utility animate-fade-in { animation: fade-in .3s ease-out both; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(3); } 60% { opacity: 1; transform: scale(.9); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(110vh) rotate(900deg); opacity: .6; } }
+@utility animate-stamp { animation: stamp .6s cubic-bezier(.2,.8,.3,1.2) both; }
+@utility animate-confetti { animation: confetti 3.2s linear infinite; }
