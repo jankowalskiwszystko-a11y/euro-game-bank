@@ -42,9 +42,8 @@ import { applyAction as act2, winner as win2, emptyBank as eb2 } from '@/lib/ban
 describe('bankructwo', () => {
   const three = () => ['A', 'B', 'C'].reduce((s, n) => act2(s, { type: 'add', name: n }), eb2());
   it('przy 3 graczach jeden bankrut nie kończy gry', () => {
-    const s = act2(three(), { type: 'bankrupt', playerId: three().players[0]!.id });
     const st = three(); const s2 = act2(st, { type: 'bankrupt', playerId: st.players[0]!.id });
-    expect(win2(s2)).toBeNull(); expect(s).toBeTruthy();
+    expect(win2(s2)).toBeNull();
   });
   it('gdy zostaje jeden gracz, jest koniec gry; przywrócenie go cofa', () => {
     let s = three();
