@@ -4,7 +4,7 @@ import { applyAction, canHostRoll, canPlayerAct, emptyBank, getSettings, isLeade
 const STATE_KEY = 'biznes-bank-v1';
 type Choice = { role: 'host' | 'player' };
 const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
-type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string; action?: Action };
+type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string | null; action?: Action };
 /** State a phone may see: leader sees everything, others only their own data (plus names in free mode). */
 export function playerView(state: BankState, playerId: string | null): BankState {
   if (isLeader(state, playerId)) return { players: state.players, history: state.history, turn: state.turn ?? null };
@@ -25,6 +25,8 @@ export function useBankRoom() {
   const stateRef = useRef<BankState>(emptyBank());
   const codeRef = useRef('');
   const [savedHost, setSavedHost] = useState(false);
+  const pendingRef = useRef<string | null>(null);
+  const pickingRef = useRef(false);
 
   useEffect(() => { setSavedHost(Boolean(localStorage.getItem(STATE_KEY))); }, []);
   const broadcast = useCallback(() => {
@@ -72,7 +74,9 @@ export function useBankRoom() {
               try { commit(action); } catch (e) { connection.send({ type: 'error', message: e instanceof Error ? e.message : 'Błąd operacji.' }); }
               return;
             }
-            if (message.type !== 'choose' || typeof message.playerId !== 'string') return;
+            if (message.type !== 'choose') return;
+            if (message.playerId === null) { client.playerId = null; broadcast(); return; }
+            if (typeof message.playerId !== 'string') return;
             if (!stateRef.current.players.some(p => p.id === message.playerId)) return;
             // Several devices may act as one player (e.g. after losing signal and reconnecting).
             client.playerId = message.playerId;
@@ -90,19 +94,19 @@ export function useBankRoom() {
         const connection = peer?.connect(ROOM_ID, { reliable: true, serialization: 'json' });
         if (!connection) return;
         connectionRef.current = connection;
-        connection.on('open', () => { connection.send({ type: 'ready' }); });
+        connection.on('open', () => { const pending = pendingRef.current; pendingRef.current = null; connection.send(pending ? { type: 'choose', playerId: pending } : { type: 'ready' }); });
         connection.on('data', raw => {
           const data = raw as { type?: string; view?: RoomView; message?: string; keep?: boolean };
           if (data.type === 'view' && data.view) {
             clearTimeout(timeout); setStatus('online');
             setView(data.view);
-            if (!data.view.playerId) {
+            if (!data.view.playerId && !pickingRef.current) {
               const saved = localStorage.getItem(`euro-player-${ROOM_ID}`);
               if (saved && data.view.state.players.some(p => p.id === saved)) connection.send({ type: 'choose', playerId: saved });
             }
           } else if (data.type === 'error') { setError(data.message ?? 'Błąd.'); if (data.keep) localStorage.removeItem(`euro-player-${ROOM_ID}`); }
         });
-        connection.on('close', () => { setStatus('offline'); setError('Połączenie z tabletem zostało przerwane.'); });
+        connection.on('close', () => { if (cancelled) return; setStatus('offline'); setError('Połączenie z tabletem zostało przerwane. Łączę ponownie…'); setTimeout(() => { if (!cancelled) setRetry(r => r + 1); }, 2000); });
         connection.on('error', () => { setStatus('offline'); setError('Nie można połączyć się z tabletem.'); });
       });
       peer.on('disconnected', () => { setStatus('offline'); if (choice.role === 'host') peer?.reconnect(); });
@@ -128,7 +132,16 @@ export function useBankRoom() {
   return { view, status, error, connections, savedHost,
     host: () => setChoice({ role: 'host' }),
     join: () => { setView(null); setChoice({ role: 'player' }); },
-    choose: (playerId: string) => { if (!view || !connectionRef.current?.open) return; localStorage.setItem(`euro-player-${view.code}`, playerId); connectionRef.current.send({ type: 'choose', playerId }); setError(''); },
+    choose: (playerId: string) => {
+      localStorage.setItem(`euro-player-${ROOM_ID}`, playerId); pickingRef.current = false; setError('');
+      if (connectionRef.current?.open) connectionRef.current.send({ type: 'choose', playerId });
+      else { pendingRef.current = playerId; setRetry(r => r + 1); }
+    },
+    switchPlayer: () => {
+      localStorage.removeItem(`euro-player-${ROOM_ID}`); pickingRef.current = true;
+      setView(v => v ? { ...v, playerId: null } : v);
+      if (connectionRef.current?.open) connectionRef.current.send({ type: 'choose', playerId: null }); else setRetry(r => r + 1);
+    },
     change,
     reconnect: () => setRetry(r => r + 1),
     leave: () => { setChoice(null); setView(null); setStatus('idle'); setError(''); },

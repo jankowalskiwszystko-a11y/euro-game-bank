@@ -17,7 +17,7 @@ function open(role: 'host' | 'player' = 'player') {
   vi.mocked(useBankRoom).mockReturnValue({
     view: { code: 'test', role, playerId: role === 'player' ? 'a' : null, state, version: 0, settings: { mode: role === 'host' ? 'central' : 'free', dice: false, leaderId: null, startBalance: 0, bankruptAt: null }, roll: null },
     status: 'online', error: '', connections: [], savedHost: false, started: true, role,
-    change, host: vi.fn(), join: vi.fn(), choose: vi.fn(), reconnect: vi.fn(), leave: vi.fn(),
+    change, host: vi.fn(), join: vi.fn(), choose: vi.fn(), switchPlayer: vi.fn(), reconnect: vi.fn(), leave: vi.fn(),
   });
   const Component = Route.options.component;
   if (!Component) throw new Error('Bank page is missing');
