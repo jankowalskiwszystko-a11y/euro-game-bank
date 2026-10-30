@@ -191,6 +191,10 @@
 @keyframes dice-tumble { 0% { transform: translateY(-160px) rotate(0deg) scale(.6); opacity: 0; } 20% { opacity: 1; } 60% { transform: translateY(20px) rotate(540deg) scale(1.1); } 80% { transform: translateY(-12px) rotate(700deg) scale(1); } 100% { transform: translateY(0) rotate(720deg) scale(1); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @utility animate-dice { animation: dice-tumble 1.3s cubic-bezier(.3,.8,.4,1) both; }
+@keyframes dice-shadow { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 45% { opacity: .5; transform: translateX(-50%) scale(1.1); } 60% { opacity: .3; transform: translateX(-50%) scale(.7); } 75%, 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+.dice-shadow { animation: dice-shadow 1.6s ease-out both; }
+@keyframes dice-land { 0% { transform: translate(0); } 25% { transform: translate(-4px, 3px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, 1px); } 100% { transform: translate(0); } }
+.dice-land { animation: dice-land .25s ease-out; }
 @utility animate-fade-in { animation: fade-in .3s ease-out both; }
 @keyframes stamp { 0% { opacity: 0; transform: scale(3); } 60% { opacity: 1; transform: scale(.9); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(110vh) rotate(900deg); opacity: .6; } }
