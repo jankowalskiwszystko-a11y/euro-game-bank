@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { Switch } from "@/components/ui/switch";
-import { playSound, useMuted } from "@/lib/sounds";
+import { playSound, playDouble, useMuted } from "@/lib/sounds";
 import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/")({
