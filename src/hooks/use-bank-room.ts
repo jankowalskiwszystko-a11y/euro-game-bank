@@ -7,9 +7,9 @@ const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
 type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string | null; action?: Action };
 /** State a phone may see: leader sees everything, others only their own data (plus names in free mode). */
 export function playerView(state: BankState, playerId: string | null): BankState {
-  if (isLeader(state, playerId)) return { players: state.players, history: state.history, turn: state.turn ?? null };
+  if (isLeader(state, playerId)) return { players: state.players, history: state.history, turn: state.turn ?? null, board: state.board };
   const free = getSettings(state).mode === 'free';
-  return playerId ? { players: state.players.filter(p => p.id === playerId || free).map(p => p.id === playerId ? p : { ...p, balance: 0 }), history: state.history.filter(h => h.changes.some(c => c.id === playerId)), turn: state.turn ?? null }
+  return playerId ? { players: state.players.filter(p => p.id === playerId || free).map(p => p.id === playerId ? p : { ...p, balance: 0 }), history: state.history.filter(h => h.changes.some(c => c.id === playerId)), turn: state.turn ?? null, board: state.board }
     : { players: state.players.map(p => ({ ...p, balance: 0 })), history: [] };
 }
 export function useBankRoom() {
@@ -56,7 +56,7 @@ export function useBankRoom() {
       if (choice.role === 'host') {
         try {
           const stored = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
-          stateRef.current = stored ? { players: stored.players ?? [], settings: stored.settings, turn: stored.turn ?? null, roll: null, history: (stored.history ?? []).map((h: any) => h.changes ? h : { ...h, kind: 'op', changes: [{ id: h.playerId, amount: h.amount }], label: h.name }) } : emptyBank();
+          stateRef.current = stored ? { players: stored.players ?? [], settings: stored.settings, turn: stored.turn ?? null, board: stored.board, roll: null, history: (stored.history ?? []).map((h: any) => h.changes ? h : { ...h, kind: 'op', changes: [{ id: h.playerId, amount: h.amount }], label: h.name }) } : emptyBank();
         } catch { stateRef.current = emptyBank(); }
         codeRef.current = ROOM_ID;
         setView({ code: ROOM_ID, role: 'host', playerId: null, state: stateRef.current, version: 0, settings: getSettings(stateRef.current), roll: null });
