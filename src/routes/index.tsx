@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
+import { BoardPanel } from "@/components/BoardPanel";
 import { Switch } from "@/components/ui/switch";
 import { playSound, playDouble, useMuted } from "@/lib/sounds";
 import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
@@ -251,6 +252,7 @@ function HostSettings({ settings, players, change }: { settings: Settings; playe
       <label className="flex items-center gap-2 text-sm font-bold">Start €<input type="number" inputMode="numeric" aria-label="Kwota początkowa" value={settings.startBalance} onChange={e => set({ startBalance: Math.trunc(Number(e.target.value) || 0) })} className="bank-input min-h-10 w-28 py-1" /></label>
       <label className="flex items-center gap-2 text-sm font-bold">💀 Bankructwo €<input type="number" inputMode="numeric" aria-label="Próg bankructwa" placeholder="brak" value={settings.bankruptAt ?? ''} onChange={e => set({ bankruptAt: e.target.value === '' ? null : -Math.abs(Math.trunc(Number(e.target.value) || 0)) })} className="bank-input min-h-10 w-28 py-1" /></label>
       <label className="flex items-center gap-2 text-sm font-bold"><Dices className="h-4 w-4 text-gold" />Kości<Switch checked={settings.dice} onCheckedChange={v => set({ dice: v })} /></label>
+      {settings.mode === 'free' && <label className="flex items-center gap-2 text-sm font-bold">🗺️ Liczenie pól<Switch checked={!!settings.fields} onCheckedChange={v => set(v ? { fields: true, dice: true } : { fields: false })} /></label>}
     </div>
   </section>;
 }
@@ -342,6 +344,7 @@ function Bank() {
       </section> : !room.view ? <div className="py-16 text-center"><Wifi className="mx-auto mb-4 animate-pulse text-gold" /><p className="font-bold">{room.status === 'offline' ? 'Brak połączenia z hostem' : 'Łączenie z tabletem…'}</p></div> : <>
         <div className="my-5 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
         {host && <HostSettings settings={settings} players={state.players} change={room.change} />}{host && settings.dice && <TurnPanel state={state} change={room.change} />}
+        {settings.mode === 'free' && settings.fields && (host || me) && <BoardPanel state={state} myId={myId} host={host} change={room.change} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-5 py-2">
           <div className="relative border-b border-foreground/15 pb-7 text-center"><Wallet className="mx-auto mb-3 text-gold" /><p className="text-sm uppercase text-foreground/60">Twoje saldo</p><div key={me.balance} className={`animate-pop mt-2 break-all text-5xl font-black tabular-nums sm:text-6xl ${me.balance < 0 ? 'text-destructive' : 'text-success'}`}>{fmt(me.balance)}</div>{me.out && <p className="animate-pop mt-2 text-2xl font-black text-destructive">💀 BANKRUT</p>}<p className="mt-2 text-sm text-foreground/60">{me.balance < 0 ? 'Dług w banku' : me.balance > 0 ? 'Na plusie' : 'Bez długu'}</p><Button size="sm" variant="ghost" onClick={room.switchPlayer} className="mt-3 border border-foreground/20 hover:bg-foreground/10">🔄 Zmień gracza</Button>{fx[me.id] && <CoinBurst k={fx[me.id]?.key ?? 0} />}</div>

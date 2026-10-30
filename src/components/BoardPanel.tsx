@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { fmt, type Action, type BankState } from "@/lib/bank-model";
+import { type Action, type BankState } from "@/lib/bank-model";
 import { FIELDS, field, getBoard, rentFor, buyoutPrice, hasMonopoly, SPECIAL_PRICE, MAX_SPECIALS, HOSPITAL_FEE, JAIL_FEE } from "@/lib/board";
 
 const btn = "h-12 w-full whitespace-normal font-black";
@@ -73,6 +73,6 @@ export function BoardPanel({ state, myId, host, change }: { state: BankState; my
       <label className="flex items-center gap-2">przez START (+250)<Switch checked={viaStart} onCheckedChange={setViaStart} /></label>
       <Button disabled={!mover} onClick={() => act('move', { playerId: mover, field: target, amount: viaStart ? 1 : 0 })}>Przenieś</Button>
     </div>}
-    <p className="text-xs text-foreground/50">Specjalne domki: {Object.keys(b.specials).length}/{MAX_SPECIALS} · {fmt(0) && 'Cofnięcie operacji w historii zwraca tylko pieniądze.'}</p>
+    <p className="text-xs text-foreground/50">Specjalne domki: {Object.keys(b.specials).length}/{MAX_SPECIALS} · Cofnięcie w historii zwraca tylko pieniądze.</p>
   </section>;
 }
