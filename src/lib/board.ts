@@ -63,7 +63,7 @@ export function hasMonopoly(b: Board, owner: string, color: string) {
 export function rentFor(b: Board, n: number) {
   const f = field(n), p = b.props[n];
   if (f.kind !== 'city' || !p) return 0;
-  let rent = f.rent[p.hotel ? 5 : p.houses];
+  let rent = f.rent[p.hotel ? 5 : p.houses] ?? 0;
   if (hasMonopoly(b, p.owner, f.color)) rent *= 2;
   if (b.specials[n] === p.owner) rent *= 2;
   return rent;
