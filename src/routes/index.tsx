@@ -6,7 +6,7 @@ import { fmt, START_BONUS, defaultSettings, currentRoller, winner, type Player, 
 import { BoardPanel } from "@/components/BoardPanel";
 import { Switch } from "@/components/ui/switch";
 import { playSound, playDouble, useMuted } from "@/lib/sounds";
-import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Wallet, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
+import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
