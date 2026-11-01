@@ -59,14 +59,22 @@ const nameOf = (s: BankState, id: string) => s.players.find(p => p.id === id)?.n
 export function hasMonopoly(b: Board, owner: string, color: string) {
   return FIELDS.every((f, i) => f.kind !== 'city' || f.color !== color || b.props[i + 1]?.owner === owner);
 }
-/** Rent the visitor owes on field n (monopoly ×2, special house ×2). */
+/** Rent the visitor owes on field n: ×2 for a monopoly or a special house, never both. */
 export function rentFor(b: Board, n: number) {
   const f = field(n), p = b.props[n];
   if (f.kind !== 'city' || !p) return 0;
   let rent = f.rent[p.hotel ? 5 : p.houses] ?? 0;
-  if (hasMonopoly(b, p.owner, f.color)) rent *= 2;
-  if (b.specials[n] === p.owner) rent *= 2;
+  if (hasMonopoly(b, p.owner, f.color) || b.specials[n] === p.owner) rent *= 2;
   return rent;
+}
+/** Special houses are lost on cities that became part of their owner's monopoly. */
+export function pruneSpecials(b: Board): Board {
+  const specials = { ...b.specials };
+  for (const k of Object.keys(specials)) {
+    const n = Number(k), f = field(n), p = b.props[n];
+    if (!p || p.owner !== specials[n] || (f.kind === 'city' && hasMonopoly(b, p.owner, f.color))) delete specials[n];
+  }
+  return { ...b, specials };
 }
 export const buyoutPrice = (b: Board, n: number) => { const f = field(n); return f.kind === 'city' ? f.price * ((b.props[n]?.houses ?? 0) + 1) : 0; };
 
