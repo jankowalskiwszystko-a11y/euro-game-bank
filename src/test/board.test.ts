@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyAction, type BankState } from '@/lib/bank-model';
-import { getBoard } from '@/lib/board';
+import { getBoard, FIELDS, field, rentFor } from '@/lib/board';
 const base = (): BankState => ({ players: [{ id: 'a', name: 'A', balance: 0 }, { id: 'b', name: 'B', balance: 0 }], history: [], settings: { mode: 'free', dice: true, leaderId: null, startBalance: 0, bankruptAt: null, fields: true } });
 const go = (s: BankState, ...acts: any[]) => acts.reduce((st, a) => applyAction(st, { type: 'board', ...a }), s);
 const bal = (s: BankState, id: string) => s.players.find(p => p.id === id)!.balance;
