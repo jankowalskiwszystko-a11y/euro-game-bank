@@ -7,7 +7,8 @@ import { FIELDS, field, getBoard, rentFor, buyoutPrice, hasMonopoly, SPECIAL_PRI
 const btn = "h-12 w-full whitespace-normal font-black";
 
 /** Field counting mode: positions, the current landing with its options, owned cities. */
-export function BoardPanel({ state, myId, host, change }: { state: BankState; myId: string | null; host: boolean; change: (a: Action) => boolean }) {
+export function BoardPanel({ state, myId, host, change, popup = false }: { state: BankState; myId: string | null; host: boolean; change: (a: Action) => boolean; popup?: boolean }) {
+  const [dismissed, setDismissed] = useState('');
   const b = getBoard(state);
   const l = b.landing;
   const name = (id: string) => state.players.find(p => p.id === id)?.name ?? '?';
@@ -54,15 +55,28 @@ export function BoardPanel({ state, myId, host, change }: { state: BankState; my
     options = <div className="mt-3 space-y-2">{list}<Button variant="ghost" className="h-10 w-full border border-foreground/20" onClick={() => act('done')}>Gotowe</Button></div>;
   }
 
-  return <section className="bank-panel my-5 space-y-3 rounded-lg border border-gold/40 p-4">
-    <h2 className="text-lg font-black">🗺️ Liczenie pól</h2>
-    {l && f ? <div className="animate-pop rounded-lg border border-foreground/15 p-3">
+  const card = l && f ? <div className="animate-pop rounded-lg border border-foreground/15 p-3">
       <p className="text-sm text-foreground/60">{name(l.playerId)} stoi na polu {l.field}</p>
       <p className="text-2xl font-black text-gold">{f.name}{f.kind === 'city' && <span className="ml-2 text-sm font-bold text-foreground/60">{f.color}</span>}</p>
       {f.kind === 'city' && p && <p className="text-sm">Właściciel: <b>{name(p.owner)}</b> · {p.hotel ? '🏨 hotel' : `🏠×${p.houses}`}{hasMonopoly(b, p.owner, f.color) ? ' · 👑 monopol ×2' : ''}{b.specials[l.field] ? ' · ⭐ specjalny ×2' : ''}</p>}
       {(f.kind === 'chanceRed' || f.kind === 'chanceBlue') && <p className="text-sm text-foreground/70">Pociągnij kartę z pudełka.</p>}
       {options}
-    </div> : <p className="text-sm text-foreground/60">Rzuć kośćmi, a pionek przesunie się sam.</p>}
+    </div> : null;
+
+  const landingKey = l ? `${l.playerId}-${l.field}-${b.pos[l.playerId] ?? ''}-${state.roll?.id ?? ''}` : '';
+  if (popup) {
+    if (!l || l.playerId !== myId || dismissed === landingKey) return null;
+    return <div role="dialog" aria-modal="true" aria-label="Akcja na polu" className="animate-fade-in fixed inset-0 z-40 grid place-items-center bg-eu-deep/80 p-4 backdrop-blur-sm">
+      <div className="bank-panel relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-gold/50 p-4 pt-10">
+        <Button variant="ghost" size="icon" aria-label="Zamknij" onClick={() => setDismissed(landingKey)} className="absolute right-2 top-2 text-xl hover:bg-foreground/10">✕</Button>
+        {card}
+      </div>
+    </div>;
+  }
+
+  return <section className="bank-panel my-5 space-y-3 rounded-lg border border-gold/40 p-4">
+    <h2 className="text-lg font-black">🗺️ Liczenie pól</h2>
+    {card ?? <p className="text-sm text-foreground/60">Rzuć kośćmi, a pionek przesunie się sam.</p>}
     <div className="grid gap-2 sm:grid-cols-2">{state.players.filter(pl => !pl.out).map(pl => { const owned = mine(pl.id); return <div key={pl.id} className={`rounded-lg border p-2 text-sm ${pl.id === myId ? 'border-gold/60' : 'border-foreground/15'}`}>
       <p className="font-black">{pl.name} · pole {b.pos[pl.id] ?? 1} <span className="font-normal text-foreground/60">({field(b.pos[pl.id] ?? 1).name})</span></p>
       {owned.length > 0 && <p className="text-foreground/70">{owned.map(n => { const pr = b.props[n]!; return `${field(n).name} ${pr.hotel ? '🏨' : '🏠'.repeat(pr.houses)}${b.specials[n] ? '⭐' : ''}`; }).join(' · ')}</p>}

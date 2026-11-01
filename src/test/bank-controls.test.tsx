@@ -33,14 +33,14 @@ afterEach(cleanup);
 describe('Player banking in Każdy mode', () => {
   it('borrows 100 euros from the selected player account', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: '+100' }));
+    fireEvent.click(screen.getByRole('button', { name: '1' })); fireEvent.click(screen.getByRole('button', { name: '0' })); fireEvent.click(screen.getByRole('button', { name: '0' }));
     fireEvent.click(screen.getByRole('button', { name: '− Wydaję' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: -100 });
     expect(state.players.map(p => p.balance)).toEqual([-100, 0]);
   });
   it('repays 100 euros to the selected player account', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: '+100' }));
+    fireEvent.click(screen.getByRole('button', { name: '1' })); fireEvent.click(screen.getByRole('button', { name: '0' })); fireEvent.click(screen.getByRole('button', { name: '0' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Zarabiam' }));
     expect(change).toHaveBeenCalledWith({ type: 'op', playerId: 'a', amount: 100 });
     expect(state.players.map(p => p.balance)).toEqual([100, 0]);
@@ -53,7 +53,7 @@ describe('Transfer recipient selection', () => {
       open(role);
       fireEvent.click(screen.getByRole('button', { name: '💸 Przelew' }));
       if (role === 'host') fireEvent.click(screen.getByRole('button', { name: 'Anna' }));
-      fireEvent.click(screen.getByRole('button', { name: '+100' }));
+      fireEvent.click(screen.getByRole('button', { name: '1' })); fireEvent.click(screen.getByRole('button', { name: '0' })); fireEvent.click(screen.getByRole('button', { name: '0' }));
       const recipient = screen.getByRole('button', { name: 'Bartek' });
       fireEvent.click(recipient);
       const submit = screen.getByRole('button', { name: 'Przelej 100 €' });
