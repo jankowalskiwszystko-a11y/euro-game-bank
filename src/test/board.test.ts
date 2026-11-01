@@ -27,4 +27,17 @@ describe('liczenie pól', () => {
     s = go(s, { op: 'move', playerId: 'a', field: 3, amount: 1 });
     expect(bal(s, 'a')).toBe(250);
   });
+  it('karta specjalna przepada po zrobieniu monopolu i nie daje ×4', () => {
+    const sp = FIELDS.findIndex(f => f.kind === 'special') + 1;
+    let s = go(base(), { op: 'move', playerId: 'a', field: 2 }, { op: 'buy' }, { op: 'move', playerId: 'a', field: sp }, { op: 'special', field: 2 });
+    expect(getBoard(s).specials[2]).toBe('a');
+    s = go(s, { op: 'move', playerId: 'a', field: 3 }, { op: 'buy' });
+    expect(getBoard(s).specials[2]).toBeUndefined();
+    expect(rentFor(getBoard(s), 2)).toBe(2 * (field(2) as any).rent[0]);
+  });
+  it('nie można postawić karty specjalnej na monopolu', () => {
+    const sp = FIELDS.findIndex(f => f.kind === 'special') + 1;
+    const s = go(base(), { op: 'move', playerId: 'a', field: 2 }, { op: 'buy' }, { op: 'move', playerId: 'a', field: 3 }, { op: 'buy' }, { op: 'move', playerId: 'a', field: sp });
+    expect(() => go(s, { op: 'special', field: 2 })).toThrow();
+  });
 });
