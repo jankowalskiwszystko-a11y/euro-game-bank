@@ -100,7 +100,7 @@ export function applyBoard(s: BankState, a: Action): BankState {
   const l = b.landing;
   if (!l) throw new Error('Nikt nie stoi teraz na polu.');
   const n = l.field, f = field(n), p = b.props[n], who = nameOf(s, l.playerId);
-  const setLanding = (st: BankState, patch: Partial<Landing>, board: Partial<Board> = {}): BankState => ({ ...st, board: { ...getBoard(st), ...board, landing: { ...l, ...patch } } });
+  const setLanding = (st: BankState, patch: Partial<Landing>, board: Partial<Board> = {}): BankState => ({ ...st, board: pruneSpecials({ ...getBoard(st), ...board, landing: { ...l, ...patch } }) });
   switch (a.op) {
     case 'done': return { ...s, board: { ...b, landing: null } };
     case 'buy': {
@@ -140,6 +140,8 @@ export function applyBoard(s: BankState, a: Action): BankState {
       if (f.kind !== 'special' || l.specialUsed) throw new Error('Kartę specjalną kupisz raz na wejście na jej pole.');
       if (Object.keys(b.specials).length >= MAX_SPECIALS) throw new Error('Wszystkie 5 specjalnych domków jest w użyciu.');
       if (b.props[target]?.owner !== l.playerId || b.specials[target]) throw new Error('Wybierz swoją działkę bez specjalnego domku.');
+      const tf = field(target);
+      if (tf.kind === 'city' && hasMonopoly(b, l.playerId, tf.color)) throw new Error('Nie można postawić karty specjalnej na państwie z monopolem.');
       const st = withMoney(s, [{ id: l.playerId, amount: -SPECIAL_PRICE }], `${who} · specjalny domek ${field(target).name}`, 'op', -SPECIAL_PRICE);
       return setLanding(st, { specialUsed: true }, { specials: { ...b.specials, [target]: l.playerId } });
     }
