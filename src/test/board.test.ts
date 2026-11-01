@@ -5,7 +5,11 @@ const base = (): BankState => ({ players: [{ id: 'a', name: 'A', balance: 0 }, {
 const go = (s: BankState, ...acts: any[]) => acts.reduce((st, a) => applyAction(st, { type: 'board', ...a }), s);
 const bal = (s: BankState, id: string) => s.players.find(p => p.id === id)!.balance;
 describe('liczenie pól', () => {
-  it('kupno, budowa dopiero przy kolejnym wejściu, czynsz i odkup x=y*(n+1)', () => {
+  it('odkup pustej działki kosztuje podwójną cenę', () => {
+    let s = go(base(), { op: 'move', playerId: 'a', field: 2 }, { op: 'buy' }, { op: 'move', playerId: 'b', field: 2 }, { op: 'rent' }, { op: 'buyout' });
+    expect(bal(s, 'b')).toBe(-25 - 400);
+  });
+  it('kupno, budowa dopiero przy kolejnym wejściu, czynsz i odkup x=y*(n+2)', () => {
     let s = go(base(), { op: 'move', playerId: 'a', field: 2 }, { op: 'buy' });
     expect(bal(s, 'a')).toBe(-200);
     expect(() => go(s, { op: 'build', amount: 1 })).toThrow();
@@ -14,7 +18,7 @@ describe('liczenie pól', () => {
     s = go(s, { op: 'move', playerId: 'b', field: 2 }, { op: 'rent' });
     expect(bal(s, 'b')).toBe(-225);
     s = go(s, { op: 'buyout' });
-    expect(bal(s, 'b')).toBe(-225 - 600);
+    expect(bal(s, 'b')).toBe(-225 - 800);
     expect(getBoard(s).props[2]!.owner).toBe('b');
   });
   it('monopol podwaja czynsz; hotel blokuje odkup', () => {
