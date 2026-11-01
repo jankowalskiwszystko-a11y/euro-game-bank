@@ -59,14 +59,22 @@ const nameOf = (s: BankState, id: string) => s.players.find(p => p.id === id)?.n
 export function hasMonopoly(b: Board, owner: string, color: string) {
   return FIELDS.every((f, i) => f.kind !== 'city' || f.color !== color || b.props[i + 1]?.owner === owner);
 }
-/** Rent the visitor owes on field n (monopoly ×2, special house ×2). */
+/** Rent the visitor owes on field n: ×2 for a monopoly or a special house, never both. */
 export function rentFor(b: Board, n: number) {
   const f = field(n), p = b.props[n];
   if (f.kind !== 'city' || !p) return 0;
   let rent = f.rent[p.hotel ? 5 : p.houses] ?? 0;
-  if (hasMonopoly(b, p.owner, f.color)) rent *= 2;
-  if (b.specials[n] === p.owner) rent *= 2;
+  if (hasMonopoly(b, p.owner, f.color) || b.specials[n] === p.owner) rent *= 2;
   return rent;
+}
+/** Special houses are lost on cities that became part of their owner's monopoly. */
+export function pruneSpecials(b: Board): Board {
+  const specials = { ...b.specials };
+  for (const k of Object.keys(specials)) {
+    const n = Number(k), f = field(n), p = b.props[n];
+    if (!p || p.owner !== specials[n] || (f.kind === 'city' && hasMonopoly(b, p.owner, f.color))) delete specials[n];
+  }
+  return { ...b, specials };
 }
 export const buyoutPrice = (b: Board, n: number) => { const f = field(n); return f.kind === 'city' ? f.price * ((b.props[n]?.houses ?? 0) + 1) : 0; };
 
@@ -92,7 +100,7 @@ export function applyBoard(s: BankState, a: Action): BankState {
   const l = b.landing;
   if (!l) throw new Error('Nikt nie stoi teraz na polu.');
   const n = l.field, f = field(n), p = b.props[n], who = nameOf(s, l.playerId);
-  const setLanding = (st: BankState, patch: Partial<Landing>, board: Partial<Board> = {}): BankState => ({ ...st, board: { ...getBoard(st), ...board, landing: { ...l, ...patch } } });
+  const setLanding = (st: BankState, patch: Partial<Landing>, board: Partial<Board> = {}): BankState => ({ ...st, board: pruneSpecials({ ...getBoard(st), ...board, landing: { ...l, ...patch } }) });
   switch (a.op) {
     case 'done': return { ...s, board: { ...b, landing: null } };
     case 'buy': {
@@ -132,6 +140,8 @@ export function applyBoard(s: BankState, a: Action): BankState {
       if (f.kind !== 'special' || l.specialUsed) throw new Error('Kartę specjalną kupisz raz na wejście na jej pole.');
       if (Object.keys(b.specials).length >= MAX_SPECIALS) throw new Error('Wszystkie 5 specjalnych domków jest w użyciu.');
       if (b.props[target]?.owner !== l.playerId || b.specials[target]) throw new Error('Wybierz swoją działkę bez specjalnego domku.');
+      const tf = field(target);
+      if (tf.kind === 'city' && hasMonopoly(b, l.playerId, tf.color)) throw new Error('Nie można postawić karty specjalnej na państwie z monopolem.');
       const st = withMoney(s, [{ id: l.playerId, amount: -SPECIAL_PRICE }], `${who} · specjalny domek ${field(target).name}`, 'op', -SPECIAL_PRICE);
       return setLanding(st, { specialUsed: true }, { specials: { ...b.specials, [target]: l.playerId } });
     }

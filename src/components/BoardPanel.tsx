@@ -40,7 +40,7 @@ export function BoardPanel({ state, myId, host, change }: { state: BankState; my
       else if (p.hotel) list.push(<p key="x" className="text-sm text-foreground/70">Hotel — działki nie można odkupić.</p>);
     }
     if (f.kind === 'special' && !l.specialUsed) {
-      const own = mine(l.playerId).filter(n => !b.specials[n]);
+      const own = mine(l.playerId).filter(n => { const tf = field(n); return !b.specials[n] && !(tf.kind === 'city' && hasMonopoly(b, l.playerId, tf.color)); });
       const left = MAX_SPECIALS - Object.keys(b.specials).length;
       if (left <= 0) list.push(<p key="s0" className="text-sm text-foreground/70">Wszystkie {MAX_SPECIALS} specjalne domki są w użyciu.</p>);
       else if (!own.length) list.push(<p key="s1" className="text-sm text-foreground/70">Potrzebujesz własnej działki, by kupić specjalny domek.</p>);
