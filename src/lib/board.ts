@@ -76,7 +76,8 @@ export function pruneSpecials(b: Board): Board {
   }
   return { ...b, specials };
 }
-export const buyoutPrice = (b: Board, n: number) => { const f = field(n); return f.kind === 'city' ? f.price * ((b.props[n]?.houses ?? 0) + 1) : 0; };
+/** Buyout = purchase price × (houses + 2); a hotel blocks buyout. */
+export const buyoutPrice = (b: Board, n: number) => { const f = field(n); return f.kind === 'city' ? f.price * ((b.props[n]?.houses ?? 0) + 2) : 0; };
 
 /** Put a player on field `to`; passing or landing on START pays the bonus, fixed fields settle automatically. */
 export function moveTo(s: BankState, playerId: string, to: number, viaStart: boolean): BankState {
