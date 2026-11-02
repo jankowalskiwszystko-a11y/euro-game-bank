@@ -5,8 +5,9 @@ import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { BoardPanel } from "@/components/BoardPanel";
 import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { playSound, playDouble, useMuted } from "@/lib/sounds";
-import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Maximize, Minimize, Dices, Volume2, VolumeX } from "lucide-react";
+import { Crown, Smartphone, ArrowRight, LogOut, RotateCcw, Wifi, WifiOff, Trash2, Plus, Maximize, Minimize, Dices, Volume2, VolumeX, Settings2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -97,7 +98,7 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
     <Button
       variant="ghost"
       onClick={onClick}
-      className={`group relative block h-auto w-full min-w-0 whitespace-normal overflow-visible rounded-xl border-2 p-5 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
+      className={`group relative block h-auto w-full min-w-0 whitespace-normal overflow-visible rounded-xl border-2 p-3 text-left hover:bg-foreground/5 backdrop-blur-md transition-all duration-300 ${
         selected ? "border-gold animate-glow -translate-y-1" : target ? "border-success ring-2 ring-success" : "border-foreground/15 hover:-translate-y-0.5"
       }`}
       style={{ background: "var(--gradient-card)", boxShadow: "var(--shadow-deep)" }}
@@ -111,18 +112,18 @@ function PlayerCard({ p, selected, target, fx, onClick, onRemove }: { p: Player;
       >×</span>
       <div ref={wrap} className={p.out ? 'opacity-40 grayscale' : ''}>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-black text-eu-deep" style={{ background: "var(--gradient-gold)" }}>
           {p.name.slice(0, 1).toUpperCase()}
         </span>
-        <span className="truncate pr-4 text-xl font-black sm:text-2xl">{p.name}</span>
+        <span className="truncate pr-4 text-lg font-black">{p.name}</span>
       </div>
-      <div className={`mt-3 break-all text-4xl font-black tabular-nums sm:text-5xl ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground"}`} style={{ textShadow: "0 2px 12px oklch(0 0 0 / 50%)" }}>
+      <div className={`mt-2 break-all text-3xl font-black tabular-nums ${debt ? "text-destructive" : p.balance > 0 ? "text-success" : "text-foreground"}`} style={{ textShadow: "0 2px 12px oklch(0 0 0 / 50%)" }}>
         {fmt(shown)}
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/15">
         <div className={`h-full rounded-full transition-all duration-700 ${debt ? "bg-destructive" : "bg-success"}`} style={{ width: `${Math.min(100, Math.abs(p.balance) / 30)}%` }} />
       </div>
-      <div className="mt-2 text-sm font-bold uppercase text-foreground/80">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
+      <div className="mt-1 text-xs font-bold uppercase text-foreground/70">{debt ? "dług w banku" : p.balance > 0 ? "na plusie" : "czysto"}</div>
       </div>
       {fx && (
         <span key={`f${fx.key}`} className={`animate-float-up pointer-events-none absolute left-1/2 top-2 z-20 whitespace-nowrap text-2xl font-black ${fx.good ? "text-success" : "text-destructive"}`} style={{ textShadow: "0 2px 10px oklch(0 0 0 / 60%)" }}>
@@ -219,17 +220,18 @@ function RollButton({ onRoll, className = "" }: { onRoll: () => void; className?
   return <Button onClick={onRoll} className={`h-14 w-full text-lg font-black ${className}`} style={{ background: "var(--gradient-gold)" }}><Dices />Rzuć kośćmi</Button>;
 }
 
-function Controls({ players: all, change, fixedSender }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string }) {
+function Controls({ players: all, change, fixedSender, pickId, onPick }: { players: Player[]; change: (a: Action) => boolean; fixedSender?: string; pickId?: string | null; onPick?: (id: string | null) => void }) {
   const players = all.filter(p => !p.out);
   const [selected, setSelected] = useState<string | null>(fixedSender ?? null);
   const [target, setTarget] = useState<string | null>(null);
   const [mode, setMode] = useState<"bank" | "transfer">("bank");
   const [amount, setAmount] = useState("");
+  useEffect(() => { if (pickId !== undefined && !fixedSender) { if (mode === 'transfer' && selected && pickId && pickId !== selected) setTarget(t => t === pickId ? null : pickId); else { setSelected(pickId); setTarget(null); } } }, [pickId]);
   const sender = fixedSender ?? selected;
   const sel = players.find(p => p.id === sender);
   const tgt = players.find(p => p.id === target);
   const value = Number(amount) || 0;
-  const pick = (id: string) => { if (mode === 'transfer' && sender && id !== sender) setTarget(current => current === id ? null : id); else if (!fixedSender) { setSelected(id); setTarget(null); } };
+  const pick = (id: string) => { if (mode === 'transfer' && sender && id !== sender) setTarget(current => current === id ? null : id); else if (!fixedSender) { const n = selected === id ? null : id; setSelected(n); setTarget(null); onPick?.(n); } };
   return <section className="bank-panel min-w-0 space-y-2 rounded-lg border border-foreground/15 p-3">
     <div className="grid grid-cols-2 gap-1 rounded-lg bg-foreground/10 p-1">{(['bank', 'transfer'] as const).map(m => <Button key={m} variant={mode === m ? 'default' : 'ghost'} className="h-10 hover:bg-foreground/10" onClick={() => { setMode(m); setTarget(null); }}>{m === 'bank' ? '🏦 Bank' : '💸 Przelew'}</Button>)}</div>
     {!(fixedSender && mode === 'bank') && <div className="flex flex-wrap gap-2">{players.filter(p => !(fixedSender && p.id === fixedSender)).map(p => <Button key={p.id} variant="ghost" onClick={() => pick(p.id)} className={`h-10 border ${p.id === sender ? 'border-gold bg-gold/15 text-gold' : p.id === target ? 'border-success bg-success/15 text-success' : 'border-foreground/20'}`}>{p.name}</Button>)}</div>}
@@ -244,9 +246,9 @@ function Controls({ players: all, change, fixedSender }: { players: Player[]; ch
 
 function HostSettings({ settings, players, change }: { settings: Settings; players: Player[]; change: (a: Action) => boolean }) {
   const set = (s: Partial<Settings>) => change({ type: 'settings', settings: s });
-  return <section className="bank-panel mb-5 grid gap-3 rounded-lg border border-foreground/15 p-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+  return <section className="grid gap-4">
     <div className="grid grid-cols-3 gap-1 rounded-lg bg-foreground/10 p-1">{MODES.map(m => <Button key={m.id} title={m.hint} variant={settings.mode === m.id ? 'default' : 'ghost'} className="h-auto flex-col gap-0 whitespace-normal py-2 hover:bg-foreground/10" onClick={() => set({ mode: m.id })}><span className="font-black">{m.label}</span><span className="hidden text-[11px] font-normal opacity-70 sm:block">{m.hint}</span></Button>)}</div>
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="grid gap-3">
       {settings.mode === 'kiosk' && <label className="flex items-center gap-2 text-sm font-bold"><Crown className="h-4 w-4 text-gold" />Lider:<select value={settings.leaderId ?? ''} onChange={e => set({ leaderId: e.target.value || null })} className="bank-input min-h-10 py-1"><option value="">— wybierz —</option>{players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       <label className="flex items-center gap-2 text-sm font-bold">Start €<input type="number" inputMode="numeric" aria-label="Kwota początkowa" value={settings.startBalance} onChange={e => set({ startBalance: Math.trunc(Number(e.target.value) || 0) })} className="bank-input min-h-10 w-28 py-1" /></label>
       <label className="flex items-center gap-2 text-sm font-bold">💀 Bankructwo €<input type="number" inputMode="numeric" aria-label="Próg bankructwa" placeholder="brak" value={settings.bankruptAt ?? ''} onChange={e => set({ bankruptAt: e.target.value === '' ? null : -Math.abs(Math.trunc(Number(e.target.value) || 0)) })} className="bank-input min-h-10 w-28 py-1" /></label>
@@ -293,6 +295,7 @@ function LastFlow({ entry }: { entry: Entry | undefined }) {
 function Bank() {
   const room = useBankRoom();
   const [newName, setNewName] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const [fx, setFx] = useState<Record<string, Fx>>({});
   const previous = useRef<Record<string, number>>({});
   useEffect(() => {
@@ -317,7 +320,7 @@ function Bank() {
   const roll = () => room.change({ type: 'roll' });
   const totalDebt = state.players.reduce((sum, p) => sum + Math.min(0, p.balance), 0);
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
-  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={false} target={false} fx={fx[p.id]} onClick={() => {}} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1.5 text-sm font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-9 w-full border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-9 w-full border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
+  const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={picked === p.id} target={false} fx={fx[p.id]} onClick={() => setPicked(c => c === p.id ? null : p.id)} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1 truncate text-xs font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-8 w-full text-xs border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-8 w-full text-xs border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
   const lastRoll = room.view?.roll;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
