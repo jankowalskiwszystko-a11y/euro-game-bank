@@ -285,7 +285,7 @@ function TurnPanel({ state, change }: { state: BankState; change: (a: Action) =>
 
 function LastFlow({ entry }: { entry: Entry | undefined }) {
   if (!entry) return null;
-  return <div key={entry.id} className="animate-slide-in bank-panel mb-5 flex items-center justify-between gap-4 rounded-xl border border-gold/40 p-5">
+  return <div key={entry.id} className="animate-slide-in bank-panel mb-3 flex items-center justify-between gap-3 rounded-xl border border-gold/40 p-3">
     <span className="text-3xl">{entry.kind === 'start' ? '🏁' : entry.kind === 'transfer' ? '💸' : '🏦'}</span>
     <b className="min-w-0 flex-1 break-words text-2xl">{entry.label}</b>
     <b className={`animate-pop text-4xl font-black tabular-nums ${entry.kind === 'transfer' ? 'text-gold' : entry.amount < 0 ? 'text-destructive' : 'text-success'}`}>{entry.kind === 'transfer' ? `${entry.amount.toLocaleString('pl-PL')} €` : fmt(entry.amount)}</b>
