@@ -328,13 +328,13 @@ function Bank() {
     </div>
     {host && <DiceOverlay roll={lastRoll ?? null} />}
     {room.view && <GameFx state={state} host={host} onRevive={id => room.change({ type: 'revive', playerId: id })} onReset={() => room.change({ type: 'reset' })} />}
-    <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-foreground/15 pb-5">
+    <div className="relative mx-auto max-w-6xl px-3 py-3 sm:px-5 sm:py-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-foreground/15 pb-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative grid h-14 w-14 shrink-0 place-items-center"><Stars size={56} className="animate-spin-slow absolute inset-0" /><span className="text-xl font-black text-gold">€</span></div>
+          <div className="relative grid h-10 w-10 shrink-0 place-items-center"><Stars size={40} className="animate-spin-slow absolute inset-0" /><span className="text-xl font-black text-gold">€</span></div>
           <div className="min-w-0"><h1 className="shimmer-gold text-xl font-black uppercase sm:text-3xl">Bank Europejski</h1><p className="mt-1 text-xs text-foreground/60">Biznes po Europejsku</p></div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
+        <div className="flex shrink-0 items-center gap-1">{host && room.view && <Sheet><SheetTrigger asChild><Button variant="ghost" size="icon" aria-label="Opcje gry" title="Opcje gry" className="text-gold hover:bg-foreground/10"><Settings2 /></Button></SheetTrigger><SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto border-gold/30 bg-eu-deep text-foreground"><SheetHeader><SheetTitle className="text-gold">Opcje gry</SheetTitle></SheetHeader><div className="mt-4 space-y-6"><div><p className="mb-2 text-xs font-bold uppercase text-foreground/60">Gracze</p><form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form></div><HostSettings settings={settings} players={state.players} change={room.change} /><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} /></div></SheetContent></Sheet>}{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
       </header>
       {room.error && <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm"><span>{room.error}</span>{room.started && room.status === 'offline' && <Button onClick={room.reconnect} size="sm"><RotateCcw />Połącz ponownie</Button>}</div>}
       {!room.started ? <section className="mx-auto max-w-2xl py-10 sm:py-16">
@@ -344,8 +344,8 @@ function Bank() {
           <Button onClick={room.join} variant="ghost" className="bank-panel flex h-auto min-h-44 flex-col items-start whitespace-normal rounded-lg border border-success/40 p-6 text-left hover:bg-foreground/10"><Smartphone className="mb-3 text-success" /><span className="text-xl font-black">Jestem graczem</span><span className="text-sm text-foreground/60">Dołącz do hosta</span><ArrowRight className="ml-auto text-success" /></Button>
         </div>
       </section> : !room.view ? <div className="py-16 text-center"><Wifi className="mx-auto mb-4 animate-pulse text-gold" /><p className="font-bold">{room.status === 'offline' ? 'Brak połączenia z hostem' : 'Łączenie z tabletem…'}</p></div> : <>
-        <div className="my-5 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
-        {host && <HostSettings settings={settings} players={state.players} change={room.change} />}{host && settings.dice && <TurnPanel state={state} change={room.change} />}
+        <div className="my-2 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
+        {host && settings.dice && <TurnPanel state={state} change={room.change} />}
         {settings.mode === 'free' && settings.fields && (host || me) && <BoardPanel state={state} myId={myId} host={host} change={room.change} popup={!host} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-3 py-1">
@@ -355,23 +355,18 @@ function Bank() {
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           {leader && <History entries={state.history.slice(0, 30)} onUndo={id => room.change({ type: 'undo', entryId: id })} />}
         </section>
-        : settings.mode === 'central' ? <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,1fr)_520px]">
-          <section className="min-w-0"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-black">Gracze</h2><span className="text-xs text-foreground/60">Łączny dług: <b className="text-destructive">{fmt(totalDebt)}</b></span></div>
-            {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy</p>}
-            {cards('grid-cols-2')}
-            <form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form>
-            <History entries={state.history} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} />
+        : settings.mode === 'central' || settings.mode === 'kiosk' ? <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <section className="min-w-0"><div className="mb-2 flex items-center justify-between"><h2 className="font-black">Gracze <span className="text-xs font-normal text-foreground/60">· dotknij, by wybrać</span></h2><span className="text-xs text-foreground/60">Dług: <b className="text-destructive">{fmt(totalDebt)}</b></span></div>
+            {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-2 rounded-lg border border-gold/40 bg-gold/10 p-2 text-sm font-bold">Wybierz lidera w ⚙️ Opcjach gry.</p>}
+            {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
+            {cards('grid-cols-2 lg:grid-cols-3')}
           </section>
-          <div className="min-w-0 space-y-3 md:sticky md:top-3">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} /></div>
+          <div className="min-w-0 space-y-2 md:sticky md:top-2">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} pickId={picked} onPick={setPicked} /></div>
         </div>
         : <section>
           <LastFlow entry={state.history[0]} />
-          {canRoll && <div className="mb-5 max-w-sm"><RollButton onRoll={roll} /></div>}
-          {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-4 rounded-lg border border-gold/40 bg-gold/10 p-3 text-sm font-bold">Wybierz lidera powyżej — będzie sterował bankiem ze swojego telefonu.</p>}
-          {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy</p>}
-          {cards('grid-cols-2 lg:grid-cols-3')}
-          <form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="mt-5 grid max-w-lg grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form>
-          <History entries={state.history.slice(0, 20)} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} />
+          {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
+          {cards('grid-cols-2 md:grid-cols-3 lg:grid-cols-4')}
         </section>}
       </>}
     </div>
