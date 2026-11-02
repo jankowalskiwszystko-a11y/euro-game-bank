@@ -1,5 +1,7 @@
 import { applyBoard, emptyBoard, moveTo, getBoard, type Board, type BoardOp } from './board';
-export type Player = { id: string; name: string; balance: number; out?: boolean | undefined };
+export type Player = { id: string; name: string; balance: number; out?: boolean | undefined; color?: string | undefined };
+/** Pawn colours players can pick (shown on the 3D board). */
+export const PAWN_COLORS = ['#e23b3b', '#2f6fe4', '#27a35a', '#f2b81d', '#9b4de0', '#f07a1a', '#1fb5c4', '#e84f9b'] as const;
 export type Entry = { id: string; kind: 'op' | 'start' | 'transfer'; changes: { id: string; amount: number }[]; label: string; amount: number; time: number };
 export type GameMode = 'central' | 'kiosk' | 'free';
 export type Settings = { mode: GameMode; dice: boolean; leaderId: string | null; startBalance: number; bankruptAt: number | null; fields?: boolean };
@@ -8,7 +10,7 @@ export type Roll = { id: string; a: number; b: number; by: string; time: number 
 export type Turn = { phase: 'setup' | 'play'; order: string[]; current: number; setup: Record<string, number>; skip: Record<string, number>; note: string };
 export type BankState = { players: Player[]; history: Entry[]; settings?: Settings; roll?: Roll | null; turn?: Turn | null | undefined; board?: Board | undefined };
 export type RoomView = { code: string; role: 'host' | 'player'; playerId: string | null; state: BankState; version: number; settings: Settings; roll: Roll | null };
-export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll' | 'turns' | 'skip' | 'next' | 'endTurns' | 'bankrupt' | 'revive' | 'board'; op?: BoardOp | undefined; field?: number | undefined; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
+export type Action = { type: 'add' | 'remove' | 'op' | 'start' | 'transfer' | 'undo' | 'reset' | 'settings' | 'roll' | 'turns' | 'skip' | 'next' | 'endTurns' | 'bankrupt' | 'revive' | 'board' | 'color'; op?: BoardOp | undefined; field?: number | undefined; playerId?: string | undefined; targetId?: string | undefined; amount?: number | undefined; name?: string | undefined; entryId?: string | undefined; settings?: Partial<Settings> | undefined };
 export const START_BONUS = 250;
 export const defaultSettings = (): Settings => ({ mode: 'central', dice: false, leaderId: null, startBalance: 0, bankruptAt: null, fields: false });
 export const getSettings = (s: BankState): Settings => ({ ...defaultSettings(), ...s.settings });
@@ -40,6 +42,7 @@ export function canPlayerAct(s: BankState, playerId: string | null, a: Action): 
     return !s.turn || currentRoller(s) === playerId;
   }
   if (a.type === 'board') return fieldsOn(st) && a.op !== 'move' && getBoard(s).landing?.playerId === playerId;
+  if (a.type === 'color') return a.playerId === playerId;
   if (isLeader(s, playerId)) return ['op', 'start', 'transfer', 'undo'].includes(a.type);
   if (st.mode === 'free') return (a.type === 'transfer' || a.type === 'op') && a.playerId === playerId;
   return false;
@@ -103,7 +106,13 @@ export function applyAction(state: BankState, action: Action): BankState {
   if (action.type === 'add') {
     const name = action.name?.trim();
     if (!name) throw new Error('Wpisz imię gracza.');
-    return { ...state, players: [...state.players, { id: crypto.randomUUID(), name, balance: st.startBalance }] };
+    const used = new Set(state.players.map(p => p.color));
+    const color = PAWN_COLORS.find(c => !used.has(c)) ?? PAWN_COLORS[state.players.length % PAWN_COLORS.length];
+    return { ...state, players: [...state.players, { id: crypto.randomUUID(), name, balance: st.startBalance, color }] };
+  }
+  if (action.type === 'color') {
+    if (!PAWN_COLORS.includes(action.name as never)) throw new Error('Nieznany kolor.');
+    return { ...state, players: state.players.map(p => p.id === action.playerId ? { ...p, color: action.name } : p) };
   }
   if (action.type === 'remove') {
     const turn = state.turn ? { ...state.turn, order: state.turn.order.filter(id => id !== action.playerId) } : state.turn;
