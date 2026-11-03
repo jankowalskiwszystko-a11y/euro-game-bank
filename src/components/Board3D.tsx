@@ -157,7 +157,7 @@ export default function Board3D({ state }: { state: BankState }) {
   live.forEach(p => { const n = b.pos[p.id] ?? 1; (byField[n] ??= []).push(p.id); });
   const f = picked ? field(picked) : null, prop = picked ? b.props[picked] : undefined;
   return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-gold/40" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 30%, #2a3d63, #0c1428 75%)' }}>
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 13, 11], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true }}>
+    <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true }}>
       <hemisphereLight args={['#fff6e0', '#20304f', 0.6]} />
       <directionalLight position={[6, 14, 6]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} />
       <Environment resolution={128}>
