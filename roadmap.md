@@ -1,4 +1,5 @@
 # Wspólna gra
+- [ ] Sprawdzenie układu planszy ze zdjęciem: narożniki i dopasowanie wszystkich napisów.
 - [x] Przyciski pożyczki i spłaty gracza w trybie „Każdy”; odznaczanie odbiorcy przelewu.
 - [x] Bez Cloud: dane i zarządzanie wyłącznie na tablecie hosta; połączenie PeerJS.
 - [x] Bez kodu gry: jedna gra, automatyczne dołączanie do hosta.
