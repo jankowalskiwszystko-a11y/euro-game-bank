@@ -147,6 +147,21 @@
 
 :root {
   --eu-deep: oklch(0.22 0.1 262);
+  --board-paper: oklch(0.975 0.02 90);
+  --board-ink: oklch(0.25 0.02 70);
+  --board-chance-red: oklch(0.9 0.05 20);
+  --board-chance-blue: oklch(0.91 0.04 250);
+  --board-special: oklch(0.95 0.06 90);
+  --board-group-żółty: oklch(0.83 0.16 90);
+  --board-group-czerwony: oklch(0.57 0.2 20);
+  --board-group-zielony: oklch(0.65 0.14 150);
+  --board-group-niebieski: oklch(0.56 0.18 260);
+  --board-group-fioletowy: oklch(0.52 0.17 310);
+  --board-group-szary: oklch(0.67 0.03 260);
+  --board-group-pomarańczowy: oklch(0.72 0.17 60);
+  --board-group-granatowy: oklch(0.38 0.14 265);
+  --board-group-ciemnozielony: oklch(0.45 0.1 155);
+  --board-group-różowy: oklch(0.68 0.17 355);
   --eu-mid: oklch(0.38 0.16 258);
   --gold: oklch(0.86 0.17 92);
   --gold-deep: oklch(0.7 0.16 70);
