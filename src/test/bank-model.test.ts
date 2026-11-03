@@ -59,3 +59,16 @@ describe('bankructwo', () => {
     expect(s.players[0]!.out).toBe(true);
   });
 });
+
+describe('pawn colours', () => {
+  it('new players get distinct colours; a phone may only recolour itself', async () => {
+    const { applyAction, emptyBank, canPlayerAct, PAWN_COLORS } = await import('@/lib/bank-model');
+    let s = applyAction(applyAction(emptyBank(), { type: 'add', name: 'A' }), { type: 'add', name: 'B' });
+    expect(s.players[0]!.color).not.toBe(s.players[1]!.color);
+    const [a, b] = s.players;
+    expect(canPlayerAct(s, a!.id, { type: 'color', playerId: a!.id, name: PAWN_COLORS[5] })).toBe(true);
+    expect(canPlayerAct(s, a!.id, { type: 'color', playerId: b!.id, name: PAWN_COLORS[5] })).toBe(false);
+    s = applyAction(s, { type: 'color', playerId: a!.id, name: PAWN_COLORS[5] });
+    expect(s.players[0]!.color).toBe(PAWN_COLORS[5]);
+  });
+});
