@@ -4,91 +4,27 @@ import { ContactShadows, Environment, Lightformer, OrbitControls, RoundedBox, Ht
 import * as THREE from "three";
 import { FIELDS, field, getBoard, rentFor, hasMonopoly } from "@/lib/board";
 import { currentRoller, type BankState } from "@/lib/bank-model";
+import { BOARD_WIDTH, BOARD_DEPTH, HALF_X, HALF_Z, CORNER_SIZE, tileOf, innerSpot } from '@/lib/board-layout';
+import { boardTexture } from '@/lib/board-texture';
 
 /** Tunable feel. */
-const HOP_TIME = 0.28, HOP_HEIGHT = 0.55, HALF = 6, CORNER = 1.5;
+const HOP_TIME = 0.28, HOP_HEIGHT = 0.55;
 const COLORS: Record<string, string> = { 'żółty': '#f4c430', 'czerwony': '#d7263d', 'zielony': '#3aa655', 'niebieski': '#2a6fdb', 'fioletowy': '#8e44ad', 'szary': '#8d99ae', 'pomarańczowy': '#f08a24', 'granatowy': '#1d3a8a', 'ciemnozielony': '#1e6b46', 'różowy': '#e36397' };
 const ICON: Record<string, string> = { start: '🏁', chanceRed: '❓', chanceBlue: '❔', special: '⭐', hospital: '🏥', tax: '💶', lottery: '🎟️', jail: '🚔', subsidy: '💰' };
-const KIND_BG: Record<string, string> = { chanceRed: '#f6d5d5', chanceBlue: '#d5e3f6', special: '#fff1c2', tax: '#e9e3d6', lottery: '#e5f3dc' };
-
-/** Field n → centre of its tile (x, z), the side it is on, and its tile size. */
-export function tileOf(n: number) {
-  const i = n - 1, side = Math.floor(i / 10), k = i % 10;
-  const t = k === 0 ? HALF - CORNER / 2 : HALF - CORNER - (k - 0.5);
-  const e = HALF - CORNER / 2;
-  const pos: [number, number] = side === 0 ? [t, e] : side === 1 ? [-e, t] : side === 2 ? [-t, -e] : [e, -t];
-  return { x: pos[0], z: pos[1], side, corner: k === 0, w: k === 0 ? CORNER : 1, d: CORNER };
-}
-
-function boardTexture() {
-  const S = 2048, px = (v: number) => ((v + HALF) / (HALF * 2)) * S;
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d')!;
-  // Felt centre
-  const grad = g.createRadialGradient(S / 2, S / 2, 100, S / 2, S / 2, S * 0.6);
-  grad.addColorStop(0, '#1f4fa8'); grad.addColorStop(1, '#0b1f4d');
-  g.fillStyle = grad; g.fillRect(0, 0, S, S);
-  // Star ring + title
-  g.save(); g.translate(S / 2, S / 2);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; star(g, Math.cos(a) * 330, Math.sin(a) * 330, 38, '#ffcc33'); }
-  g.fillStyle = '#ffd34d'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 110px Georgia, serif'; g.fillText('BIZNES', 0, -60);
-  g.font = '700 64px Georgia, serif'; g.fillText('po Europejsku', 0, 50);
-  g.font = '900 140px Georgia, serif'; g.globalAlpha = 0.18; g.fillText('€', 0, 190); g.globalAlpha = 1;
-  g.restore();
-  // Tiles
-  FIELDS.forEach((f, i) => {
-    const n = i + 1, t = tileOf(n);
-    const rot = [0, Math.PI / 2, Math.PI, -Math.PI / 2][t.side]!;
-    g.save(); g.translate(px(t.x), px(t.z)); g.rotate(rot);
-    const w = (t.w / 12) * S, d = (t.d / 12) * S;
-    g.fillStyle = f.kind === 'city' ? '#fbf6e9' : KIND_BG[f.kind] ?? '#f3ead2';
-    g.fillRect(-w / 2, -d / 2, w, d);
-    g.strokeStyle = '#3b2f1e'; g.lineWidth = 4; g.strokeRect(-w / 2, -d / 2, w, d);
-    g.fillStyle = '#2b2116'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (f.kind === 'city') {
-      g.fillStyle = COLORS[f.color] ?? '#999'; g.fillRect(-w / 2 + 2, -d / 2 + 2, w - 4, d * 0.24);
-      g.fillStyle = '#2b2116'; g.font = `800 ${f.name.length > 10 ? 24 : 30}px system-ui, sans-serif`;
-      wrap(g, f.name.toUpperCase(), 0, -d * 0.02, w - 12, 30);
-      g.font = '700 30px system-ui, sans-serif'; g.fillText(`${f.price} €`, 0, d * 0.36);
-    } else {
-      g.font = `${t.corner ? 90 : 64}px system-ui, sans-serif`; g.fillText(ICON[f.kind] ?? '•', 0, -d * 0.1);
-      g.font = `800 ${t.corner ? 30 : 22}px system-ui, sans-serif`; wrap(g, f.name.toUpperCase(), 0, d * 0.3, w - 10, 24);
-    }
-    g.restore();
-  });
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return tex;
-}
-function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
-  g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  g.closePath(); g.fillStyle = color; g.fill();
-}
-function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
-  const words = text.split(' '); const lines: string[] = []; let cur = '';
-  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > max && cur) { lines.push(cur); cur = w; } else cur = t; }
-  lines.push(cur); lines.forEach((l, i) => g.fillText(l, x, y + (i - (lines.length - 1) / 2) * lh));
-}
 
 function BoardSlab({ onPick }: { onPick: (n: number) => void }) {
   const tex = useMemo(boardTexture, []);
   const wood = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6b3f1f', roughness: 0.55, metalness: 0.05 }), []);
   return <group>
-    <RoundedBox args={[12.6, 0.5, 12.6]} radius={0.12} position={[0, -0.26, 0]} material={wood} receiveShadow castShadow />
+    <RoundedBox args={[BOARD_WIDTH + 0.6, 0.5, BOARD_DEPTH + 0.6]} radius={0.12} position={[0, -0.26, 0]} material={wood} receiveShadow castShadow />
     <mesh rotation-x={-Math.PI / 2} position={[0, 0.001, 0]} receiveShadow onPointerDown={e => {
-      e.stopPropagation(); const { x, z } = e.point; const best = FIELDS.map((_, i) => { const t = tileOf(i + 1); return { n: i + 1, d: Math.abs(t.x - x) + Math.abs(t.z - z) }; }).sort((a, b) => a.d - b.d)[0]!;
-      const inner = HALF - CORNER; if (Math.abs(x) < inner && Math.abs(z) < inner) return; onPick(best.n);
+      e.stopPropagation(); const { x, z } = e.point; const best = FIELDS.map((_, i) => { const t = tileOf(i + 1); return { n: i + 1, d: Math.abs(t.x - x) + Math.abs(t.z - z) }; }).sort((a, b) => a.d - b.d)[0];
+      if (!best || (Math.abs(x) < HALF_X - CORNER_SIZE && Math.abs(z) < HALF_Z - CORNER_SIZE)) return; onPick(best.n);
     }}>
-      <planeGeometry args={[12, 12]} />
+      <planeGeometry args={[BOARD_WIDTH, BOARD_DEPTH]} />
       <meshStandardMaterial map={tex} roughness={0.7} />
     </mesh>
   </group>;
-}
-
-/** Inner edge of a tile = where buildings stand. */
-function innerSpot(n: number, slot: number, count: number) {
-  const t = tileOf(n), off = HALF - CORNER + 0.22, along = (slot - (count - 1) / 2) * 0.22;
-  return t.side === 0 ? [t.x + along, off] : t.side === 1 ? [-off, t.z + along] : t.side === 2 ? [t.x - along, -off] : [off, t.z - along];
 }
 
 function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string) => string }) {
@@ -97,12 +33,12 @@ function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string)
     const n = Number(k), t = tileOf(n), f = field(n);
     const mono = f.kind === 'city' && hasMonopoly(b, p.owner, f.color);
     const flag = innerSpot(n, 0, 1);
-    const fx = t.side % 2 === 0 ? t.x : (t.side === 1 ? -1 : 1) * (HALF - 0.12), fz = t.side % 2 === 0 ? (t.side === 0 ? 1 : -1) * (HALF - 0.12) : t.z;
+    const fx = t.side % 2 === 0 ? (t.side === 0 ? -1 : 1) * (HALF_X - 0.12) : t.x, fz = t.side % 2 === 0 ? t.z : (t.side === 1 ? -1 : 1) * (HALF_Z - 0.12);
     return <group key={k}>
       {/* owner strip on the outer edge */}
-      <mesh position={[fx, 0.02, fz]} rotation-y={t.side % 2 ? Math.PI / 2 : 0}><boxGeometry args={[0.9, 0.04, 0.16]} /><meshStandardMaterial color={colorOf(p.owner)} emissive={colorOf(p.owner)} emissiveIntensity={mono ? 0.6 : 0.2} /></mesh>
-      {p.hotel ? <mesh castShadow position={[flag[0]!, 0.17, flag[1]!]}><boxGeometry args={[0.6, 0.34, 0.24]} /><meshStandardMaterial color="#c0262d" roughness={0.4} /></mesh>
-        : Array.from({ length: p.houses }, (_, i) => { const s = innerSpot(n, i, p.houses); return <group key={i} position={[s[0]!, 0, s[1]!]}>
+      <mesh position={[fx, 0.02, fz]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.9, 0.04, 0.16]} /><meshStandardMaterial color={colorOf(p.owner)} emissive={colorOf(p.owner)} emissiveIntensity={mono ? 0.6 : 0.2} /></mesh>
+      {p.hotel ? <mesh castShadow position={[flag[0], 0.17, flag[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.6, 0.34, 0.24]} /><meshStandardMaterial color="#c0262d" roughness={0.4} /></mesh>
+        : Array.from({ length: p.houses }, (_, i) => { const s = innerSpot(n, i, p.houses); return <group key={i} position={[s[0], 0, s[1]]}>
           <mesh castShadow position={[0, 0.08, 0]}><boxGeometry args={[0.17, 0.16, 0.17]} /><meshStandardMaterial color="#2f9e4f" roughness={0.45} /></mesh>
           <mesh castShadow position={[0, 0.2, 0]} rotation-y={Math.PI / 4}><coneGeometry args={[0.15, 0.12, 4]} /><meshStandardMaterial color="#1f7a3a" /></mesh>
         </group>; })}
@@ -167,8 +103,8 @@ export default function Board3D({ state }: { state: BankState }) {
       </Environment>
       <BoardSlab onPick={setPicked} />
       <Buildings state={state} colorOf={colorOf} />
-      {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n]!; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
-      {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 ? t.d : t.w, t.side % 2 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
+      {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n] ?? []; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
+      {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 === 0 ? t.d : t.w, t.side % 2 === 0 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
       <ContactShadows position={[0, -0.52, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
       <OrbitControls enablePan={false} minDistance={9} maxDistance={24} minPolarAngle={0.2} maxPolarAngle={1.15} target={[0, 0, 0]} />
     </Canvas>
