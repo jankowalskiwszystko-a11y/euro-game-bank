@@ -13,3 +13,4 @@
 - Shared game rules live in bank-model; only the host applies actions, while peers receive filtered personal state and may only select a player.
 - A fixed project-specific signalling peer identity connects the single host automatically; there is no room-code workflow, and a second concurrent host must be rejected.
 - Field-counting rules live in src/lib/board.ts and run through bank-model's 'board' action, so only the host applies them.
+- Physical board geometry lives in src/lib/board-layout.ts separately from game rules, so rendering preserves the photographed corners without changing field numbers or saved games.
