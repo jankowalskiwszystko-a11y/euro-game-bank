@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls, RoundedBox, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { FIELDS, field, getBoard, rentFor, hasMonopoly } from "@/lib/board";
@@ -82,6 +82,17 @@ function Pawn({ target, color, slot, count, active, name }: { target: number; co
   </>;
 }
 
+function BoardCamera() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const distance = Math.max(20, 23 / Math.min(1, size.width / size.height));
+    camera.position.set(0, distance * 0.75, distance * 0.66);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
+}
+
 export default function Board3D({ state }: { state: BankState }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -94,6 +105,7 @@ export default function Board3D({ state }: { state: BankState }) {
   const f = picked ? field(picked) : null, prop = picked ? b.props[picked] : undefined;
   return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-gold/40" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 30%, #2a3d63, #0c1428 75%)' }}>
     <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true }}>
+      <BoardCamera />
       <hemisphereLight args={['#fff6e0', '#20304f', 0.6]} />
       <directionalLight position={[6, 14, 6]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} />
       <Environment resolution={128}>
@@ -106,7 +118,7 @@ export default function Board3D({ state }: { state: BankState }) {
       {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n] ?? []; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
       {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 === 0 ? t.d : t.w, t.side % 2 === 0 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
       <ContactShadows position={[0, -0.52, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
-      <OrbitControls enablePan={false} minDistance={9} maxDistance={24} minPolarAngle={0.2} maxPolarAngle={1.15} target={[0, 0, 0]} />
+      <OrbitControls enablePan={false} minDistance={9} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} target={[0, 0, 0]} />
     </Canvas>
     <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
     {f && picked && <div className="animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
