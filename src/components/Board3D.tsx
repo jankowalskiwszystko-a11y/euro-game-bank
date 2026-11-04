@@ -82,20 +82,49 @@ function Pawn({ target, color, slot, count, active, name }: { target: number; co
   </>;
 }
 
-function BoardCamera() {
-  const { camera, size } = useThree();
+/** Camera feel: how close it gets to the action and how fast it glides. */
+const FOLLOW_DIST = 11, FOLLOW_EASE = 2.2, IDLE_AFTER = 4;
+
+/** Glides the camera towards the field where something happens; overview when idle. Manual orbit pauses it briefly. */
+function FollowCamera({ focus, follow }: { focus: number | null; follow: boolean }) {
+  const { camera, size, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; size: { width: number; height: number }; controls: { target: THREE.Vector3; update: () => void; addEventListener: (e: string, f: () => void) => void; removeEventListener: (e: string, f: () => void) => void } | null };
+  const touched = useRef(-99), lastFocus = useRef<number | null>(null), since = useRef(0);
   useEffect(() => {
-    const distance = Math.max(20, 23 / Math.min(1, size.width / size.height));
-    camera.position.set(0, distance * 0.75, distance * 0.66);
-    camera.lookAt(0, 0, 0);
-    camera.updateProjectionMatrix();
-  }, [camera, size.width, size.height]);
+    if (!controls) return; const f = () => { touched.current = performance.now() / 1000; };
+    controls.addEventListener('start', f); return () => controls.removeEventListener('start', f);
+  }, [controls]);
+  const goal = useMemo(() => new THREE.Vector3(), []), look = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, delta) => {
+    if (!controls || !follow) return;
+    const now = performance.now() / 1000; if (now - touched.current < 3) return;
+    if (focus !== lastFocus.current) { lastFocus.current = focus; since.current = now; }
+    const overview = Math.max(20, 23 / Math.min(1, size.width / size.height));
+    const close = focus != null && now - since.current < IDLE_AFTER + 6;
+    if (close) { const t = tileOf(focus!); look.set(t.x * 0.85, 0, t.z * 0.85); goal.set(t.x * 1.15, FOLLOW_DIST * 0.8, t.z * 1.15 + FOLLOW_DIST * 0.6); }
+    else { look.set(0, 0, 0); goal.set(0, overview * 0.75, overview * 0.66); }
+    const k = 1 - Math.exp(-FOLLOW_EASE * Math.min(delta, 0.05));
+    camera.position.lerp(goal, k); controls.target.lerp(look, k); controls.update();
+  });
   return null;
+}
+
+function Sparkles({ at }: { at: number }) {
+  const ref = useRef<THREE.Points>(null);
+  const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const p = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) { p[i * 3] = (Math.random() - 0.5) * 1.2; p[i * 3 + 1] = Math.random() * 1.5; p[i * 3 + 2] = (Math.random() - 0.5) * 1.2; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return g; }, []);
+  useFrame(({ clock }) => { if (!ref.current) return; ref.current.rotation.y = clock.elapsedTime * 0.8; const a = geo.attributes.position!; for (let i = 0; i < 60; i++) { let y = a.getY(i) + 0.01; if (y > 1.6) y = 0; a.setY(i, y); } a.needsUpdate = true; });
+  const t = tileOf(at);
+  return <points ref={ref} geometry={geo} position={[t.x, 0.05, t.z]}><pointsMaterial color="#ffd34d" size={0.07} transparent opacity={0.9} depthWrite={false} /></points>;
+}
+
+function Table() {
+  const felt = useMemo(() => new THREE.MeshStandardMaterial({ color: '#173a2c', roughness: 0.95 }), []);
+  return <mesh rotation-x={-Math.PI / 2} position={[0, -0.52, 0]} receiveShadow material={felt}><circleGeometry args={[30, 64]} /></mesh>;
 }
 
 export default function Board3D({ state }: { state: BankState }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  const [follow, setFollow] = useState(true);
   const b = getBoard(state), roller = currentRoller(state);
   const live = state.players.filter(p => !p.out);
   const colorOf = (id: string) => state.players.find(p => p.id === id)?.color ?? '#cccccc';
@@ -103,23 +132,29 @@ export default function Board3D({ state }: { state: BankState }) {
   const byField: Record<number, string[]> = {};
   live.forEach(p => { const n = b.pos[p.id] ?? 1; (byField[n] ??= []).push(p.id); });
   const f = picked ? field(picked) : null, prop = picked ? b.props[picked] : undefined;
-  return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-gold/40" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 30%, #2a3d63, #0c1428 75%)' }}>
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true }}>
-      <BoardCamera />
+  const focus = picked ?? b.landing?.field ?? (roller ? b.pos[roller] ?? 1 : null);
+  return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-2xl border-2 border-gold/50 shadow-[var(--shadow-deep)]" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 20%, #34507f, #0a1226 80%)' }}>
+    <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}>
+      <fog attach="fog" args={['#0a1226', 30, 70]} />
+      <FollowCamera focus={focus} follow={follow} />
       <hemisphereLight args={['#fff6e0', '#20304f', 0.6]} />
-      <directionalLight position={[6, 14, 6]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} />
+      <directionalLight position={[6, 14, 6]} intensity={2.4} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} />
+      <spotLight position={[0, 18, 0]} angle={0.55} penumbra={0.8} intensity={60} color="#ffe2a8" />
       <Environment resolution={128}>
         <Lightformer intensity={2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
         <Lightformer intensity={1} color="#ffd38a" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[12, 2, 1]} />
         <Lightformer intensity={0.8} color="#8fb4ff" position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[12, 2, 1]} />
       </Environment>
+      <Table />
       <BoardSlab onPick={setPicked} />
       <Buildings state={state} colorOf={colorOf} />
       {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n] ?? []; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
       {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 === 0 ? t.d : t.w, t.side % 2 === 0 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
-      <ContactShadows position={[0, -0.52, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
-      <OrbitControls enablePan={false} minDistance={9} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} target={[0, 0, 0]} />
+      {b.landing && <Sparkles key={b.landing.field} at={b.landing.field} />}
+      <ContactShadows position={[0, -0.5, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
+      <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} />
     </Canvas>
+    <button type="button" onClick={() => setFollow(v => !v)} className="absolute right-3 top-3 rounded-full border border-gold/50 bg-eu-deep/80 px-3 py-1.5 text-xs font-black text-gold backdrop-blur">{follow ? '🎥 Kamera: akcja' : '🎥 Kamera: ręczna'}</button>
     <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
     {f && picked && <div className="animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
       <p className="text-xs text-foreground/60">Pole {picked}</p>
