@@ -141,8 +141,17 @@
 
   body {
     background-color: var(--color-background);
+    background-image: var(--gradient-arcade);
+    background-attachment: fixed;
     color: var(--color-foreground);
+    font-family: "Nunito", system-ui, sans-serif;
   }
+  h1, h2, h3, .font-display { font-family: "Lilita One", "Nunito", sans-serif; letter-spacing: 0.02em; }
+  button { transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease; }
+  button:not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); }
+  button:not(:disabled):hover { filter: brightness(1.08); }
+  .bg-primary { box-shadow: 0 4px 0 0 var(--gold-deep), var(--shadow-gold); }
+  .bg-destructive { box-shadow: 0 4px 0 0 oklch(0.4 0.18 25); }
 }
 
 :root {
@@ -166,6 +175,7 @@
   --gold: oklch(0.86 0.17 92);
   --gold-deep: oklch(0.7 0.16 70);
   --gradient-sky: radial-gradient(ellipse at top, var(--eu-mid), var(--eu-deep) 70%);
+  --gradient-arcade: radial-gradient(circle at 15% 0%, oklch(0.55 0.2 280 / 55%), transparent 45%), radial-gradient(circle at 90% 10%, oklch(0.7 0.18 200 / 35%), transparent 40%), radial-gradient(ellipse at bottom, oklch(0.3 0.14 262), oklch(0.16 0.08 265));
   --gradient-gold: linear-gradient(135deg, var(--gold), var(--gold-deep));
   --gradient-card: linear-gradient(160deg, oklch(1 0 0 / 14%), oklch(1 0 0 / 4%));
   --shadow-gold: 0 0 30px -4px color-mix(in oklab, var(--gold) 70%, transparent);
