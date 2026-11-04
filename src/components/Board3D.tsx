@@ -111,7 +111,7 @@ function FollowCamera({ focus, follow }: { focus: number | null; follow: boolean
 function Sparkles({ at }: { at: number }) {
   const ref = useRef<THREE.Points>(null);
   const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const p = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) { p[i * 3] = (Math.random() - 0.5) * 1.2; p[i * 3 + 1] = Math.random() * 1.5; p[i * 3 + 2] = (Math.random() - 0.5) * 1.2; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return g; }, []);
-  useFrame(({ clock }) => { if (!ref.current) return; ref.current.rotation.y = clock.elapsedTime * 0.8; const a = geo.attributes.position!; for (let i = 0; i < 60; i++) { let y = a.getY(i) + 0.01; if (y > 1.6) y = 0; a.setY(i, y); } a.needsUpdate = true; });
+  useFrame(({ clock }) => { if (!ref.current) return; ref.current.rotation.y = clock.elapsedTime * 0.8; const a = geo.attributes['position']!; for (let i = 0; i < 60; i++) { let y = a.getY(i) + 0.01; if (y > 1.6) y = 0; a.setY(i, y); } a.needsUpdate = true; });
   const t = tileOf(at);
   return <points ref={ref} geometry={geo} position={[t.x, 0.05, t.z]}><pointsMaterial color="#ffd34d" size={0.07} transparent opacity={0.9} depthWrite={false} /></points>;
 }
