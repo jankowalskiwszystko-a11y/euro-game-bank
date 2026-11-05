@@ -332,7 +332,29 @@ function Bank() {
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
   const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={picked === p.id} target={false} fx={fx[p.id]} onClick={() => setPicked(c => c === p.id ? null : p.id)} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1 truncate text-xs font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-8 w-full text-xs border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-8 w-full text-xs border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
   const lastRoll = room.view?.roll;
-__HOST__
+  const tiles = {
+    players: <section className="min-w-0"><div className="mb-2 flex items-center justify-between"><h2 className="font-black">Gracze <span className="text-xs font-normal text-foreground/60">· dotknij, by wybrać</span></h2></div>
+      {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-2 rounded-lg border border-gold/40 bg-gold/10 p-2 text-sm font-bold">Wybierz lidera w ⚙️ Opcjach gry.</p>}
+      {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
+      {cards('grid-cols-[repeat(auto-fill,minmax(170px,1fr))]')}</section>,
+    controls: <div className="min-w-0 space-y-2">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} pickId={picked} onPick={setPicked} /></div>,
+    turns: settings.dice ? <TurnPanel state={state} change={room.change} /> : null,
+    board: settings.mode === 'free' && settings.fields ? <BoardPanel state={state} myId={myId} host change={room.change} popup={false} /> : null,
+    board3d: <div className="h-full [&>div]:!h-full [&>div]:!min-h-0"><ClientOnly fallback={<div className="h-full rounded-xl bg-foreground/5" />}><Suspense fallback={<div className="grid h-full place-items-center rounded-xl bg-foreground/5 text-gold">Ładowanie planszy…</div>}><Board3D state={state} /></Suspense></ClientOnly></div>,
+    last: state.history[0] ? <LastFlow entry={state.history[0]} /> : <div className="bank-panel grid h-full place-items-center rounded-xl border border-foreground/15 text-sm text-foreground/50">Brak operacji</div>,
+    history: <div className="[&>section]:mt-0"><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} /></div>,
+    stats: <div className="bank-panel grid h-full grid-cols-3 items-center gap-2 rounded-xl border border-foreground/15 p-2 text-center"><div><p className="text-[11px] uppercase text-foreground/60">Dług</p><b className="text-destructive tabular-nums">{fmt(totalDebt)}</b></div><div><p className="text-[11px] uppercase text-foreground/60">W obiegu</p><b className="text-gold tabular-nums">{state.players.reduce((s, p) => s + Math.max(0, p.balance), 0).toLocaleString('pl-PL')} €</b></div><div><p className="text-[11px] uppercase text-foreground/60">Telefony</p><b className="text-success">{room.connections.length}/{state.players.length}</b></div></div>,
+  };
+  const hostScreen = <div className="space-y-3">
+    {editing && <div className="bank-panel sticky top-2 z-30 space-y-3 rounded-xl border-2 border-gold p-3">
+      <div className="flex flex-wrap items-center gap-2"><b className="mr-auto text-gold">🧩 Tryb dostosowania · przeciągaj za pasek, zmieniaj rozmiar za róg</b>
+        <select aria-label="Gotowy układ" defaultValue="" onChange={e => { const p = PRESETS[e.target.value]; if (p) setLayout(structuredClone(p.layout)); e.target.value = ''; }} className="bank-input min-h-10 py-1"><option value="">Gotowe układy…</option>{Object.entries(PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}</select>
+        <Button variant="ghost" onClick={() => { if (confirm('Przywrócić domyślny układ?')) setLayout(defaultLayout()); }} className="h-10 border border-foreground/20"><RotateCcw />Domyślny</Button>
+        <Button onClick={() => setEditing(false)} className="h-10 font-black" style={{ background: 'var(--gradient-gold)' }}>✓ Zakończ</Button></div>
+      <div className="flex flex-wrap gap-2">{TILE_IDS.map(id => <label key={id} className={`flex items-center gap-2 rounded-lg border px-2 py-1 text-sm font-bold ${layout[id].on ? 'border-gold/60' : 'border-foreground/15 opacity-60'}`}>{TILE_META[id].label}<Switch checked={layout[id].on} onCheckedChange={v => setLayout({ ...layout, [id]: { ...layout[id], on: v, y: v ? Math.max(0, ...TILE_IDS.filter(k => layout[k].on).map(k => layout[k].y + layout[k].h)) : layout[id].y } })} /></label>)}</div>
+    </div>}
+    <HostGrid layout={layout} onChange={setLayout} editing={editing} tiles={tiles} />
+  </div>;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <Stars size={900} className="animate-spin-slow absolute left-1/2 top-[-360px] -ml-[450px] opacity-[0.05]" />
@@ -366,7 +388,7 @@ __HOST__
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           {leader && <History entries={state.history.slice(0, 30)} onUndo={id => room.change({ type: 'undo', entryId: id })} />}
         </section>
-        : <HostScreen />}
+        : hostScreen}
       </>}
     </div>
   </main>;
