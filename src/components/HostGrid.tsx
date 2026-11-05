@@ -11,13 +11,15 @@ export function HostGrid({ layout, onChange, editing, tiles }: { layout: Layout;
   const [drag, setDrag] = useState<{ id: TileId; kind: "move" | "resize"; sx: number; sy: number; start: Tile; preview: Tile } | null>(null);
   useEffect(() => {
     const el = box.current; if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth)); ro.observe(el); setWidth(el.clientWidth);
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth)); ro.observe(el);
     return () => ro.disconnect();
   }, []);
   const colW = (width - GAP * (COLS - 1)) / COLS;
   const stepX = colW + GAP, stepY = ROW_H + GAP;
   const visible = TILE_IDS.filter(id => layout[id].on && (editing || tiles[id] != null));
-  const narrow = width > 0 && width < 640 && !editing;
+  const narrow = width < 640 && !editing;
 
   if (narrow) return <div ref={box} className="space-y-3">{[...visible].sort((a, b) => layout[a].y - layout[b].y || layout[a].x - layout[b].x).map(id => <div key={id} className="min-w-0">{tiles[id]}</div>)}</div>;
 
