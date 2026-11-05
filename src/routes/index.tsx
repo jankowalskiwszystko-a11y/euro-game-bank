@@ -332,6 +332,7 @@ function Bank() {
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
   const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={picked === p.id} target={false} fx={fx[p.id]} onClick={() => setPicked(c => c === p.id ? null : p.id)} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1 truncate text-xs font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-8 w-full text-xs border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-8 w-full text-xs border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
   const lastRoll = room.view?.roll;
+__HOST__
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <Stars size={900} className="animate-spin-slow absolute left-1/2 top-[-360px] -ml-[450px] opacity-[0.05]" />
@@ -355,9 +356,7 @@ function Bank() {
         </div>
       </section> : !room.view ? <div className="py-16 text-center"><Wifi className="mx-auto mb-4 animate-pulse text-gold" /><p className="font-bold">{room.status === 'offline' ? 'Brak połączenia z hostem' : 'Łączenie z tabletem…'}</p></div> : <>
         <div className="my-2 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
-        {host && show3d && <div className="mb-4"><ClientOnly fallback={<div className="h-[72vh] rounded-xl bg-foreground/5" />}><Suspense fallback={<div className="grid h-[72vh] place-items-center rounded-xl bg-foreground/5 text-gold">Ładowanie planszy…</div>}><Board3D state={state} /></Suspense></ClientOnly>{!settings.fields && <p className="mt-2 text-center text-xs text-foreground/60">Włącz „Liczenie pól” (tryb Każdy), by pionki chodziły po planszy.</p>}</div>}
-        {host && settings.dice && <TurnPanel state={state} change={room.change} />}
-        {settings.mode === 'free' && settings.fields && (host || me) && <BoardPanel state={state} myId={myId} host={host} change={room.change} popup={!host} />}
+        {!host && settings.mode === 'free' && settings.fields && me && <BoardPanel state={state} myId={myId} host={host} change={room.change} popup={!host} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{room.pending === p.id ? <span className="animate-pulse">Łączenie… {p.name}</span> : p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-3 py-1">
           <div className="flex items-center justify-between gap-2">{me.out ? <p className="font-black text-destructive">💀 BANKRUT</p> : <span />}<Button size="sm" variant="ghost" onClick={room.switchPlayer} className="border border-foreground/20 hover:bg-foreground/10">🔄 Zmień gracza</Button></div>
@@ -367,19 +366,7 @@ function Bank() {
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           {leader && <History entries={state.history.slice(0, 30)} onUndo={id => room.change({ type: 'undo', entryId: id })} />}
         </section>
-        : settings.mode === 'central' || settings.mode === 'kiosk' ? <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <section className="min-w-0"><div className="mb-2 flex items-center justify-between"><h2 className="font-black">Gracze <span className="text-xs font-normal text-foreground/60">· dotknij, by wybrać</span></h2><span className="text-xs text-foreground/60">Dług: <b className="text-destructive">{fmt(totalDebt)}</b></span></div>
-            {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-2 rounded-lg border border-gold/40 bg-gold/10 p-2 text-sm font-bold">Wybierz lidera w ⚙️ Opcjach gry.</p>}
-            {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
-            {cards('grid-cols-2 lg:grid-cols-3')}
-          </section>
-          <div className="min-w-0 space-y-2 md:sticky md:top-2">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} pickId={picked} onPick={setPicked} /></div>
-        </div>
-        : <section>
-          <LastFlow entry={state.history[0]} />
-          {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
-          {cards('grid-cols-2 md:grid-cols-3 lg:grid-cols-4')}
-        </section>}
+        : <HostScreen />}
       </>}
     </div>
   </main>;
