@@ -4,7 +4,7 @@ import { applyAction, canHostRoll, canPlayerAct, emptyBank, getSettings, isLeade
 const STATE_KEY = 'biznes-bank-v1';
 type Choice = { role: 'host' | 'player' };
 const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
-type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string | null; action?: Action };
+type Wire = { type: 'choose' | 'ready' | 'action' | 'ping'; playerId?: string | null; action?: Action };
 /** State a phone may see: leader sees everything, others only their own data (plus names in free mode). */
 export function playerView(state: BankState, playerId: string | null): BankState {
   if (isLeader(state, playerId)) return { players: state.players, history: state.history, turn: state.turn ?? null, board: state.board };
