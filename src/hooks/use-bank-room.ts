@@ -4,7 +4,7 @@ import { applyAction, canHostRoll, canPlayerAct, emptyBank, getSettings, isLeade
 const STATE_KEY = 'biznes-bank-v1';
 type Choice = { role: 'host' | 'player' };
 const ROOM_ID = 'euro-bank-a9928e88-f4a6-476d-a5e3-6b8a27dcfd62';
-type Wire = { type: 'choose' | 'ready' | 'action'; playerId?: string | null; action?: Action };
+type Wire = { type: 'choose' | 'ready' | 'action' | 'ping'; playerId?: string | null; action?: Action };
 /** State a phone may see: leader sees everything, others only their own data (plus names in free mode). */
 export function playerView(state: BankState, playerId: string | null): BankState {
   if (isLeader(state, playerId)) return { players: state.players, history: state.history, turn: state.turn ?? null, board: state.board };
@@ -27,6 +27,8 @@ export function useBankRoom() {
   const [savedHost, setSavedHost] = useState(false);
   const pendingRef = useRef<string | null>(null);
   const pickingRef = useRef(false);
+  const heartbeatRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => { setSavedHost(Boolean(localStorage.getItem(STATE_KEY))); }, []);
   const broadcast = useCallback(() => {
@@ -155,16 +157,18 @@ export function useBankRoom() {
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : 'Nie udało się zapisać operacji.'); return false; }
   };
-  return { view, status, error, connections, savedHost,
+  return { view, status, error, connections, savedHost, pending,
     host: () => setChoice({ role: 'host' }),
     join: () => { setView(null); setChoice({ role: 'player' }); },
     choose: (playerId: string) => {
       localStorage.setItem(`euro-player-${ROOM_ID}`, playerId); pickingRef.current = false; setError('');
+      // Remember the wish; it is (re)sent on open and on every view until the host confirms.
+      pendingRef.current = playerId; setPending(playerId);
       if (connectionRef.current?.open) connectionRef.current.send({ type: 'choose', playerId });
-      else { pendingRef.current = playerId; setRetry(r => r + 1); }
+      else if (status === 'offline') setRetry(r => r + 1);
     },
     switchPlayer: () => {
-      localStorage.removeItem(`euro-player-${ROOM_ID}`); pickingRef.current = true;
+      localStorage.removeItem(`euro-player-${ROOM_ID}`); pickingRef.current = true; pendingRef.current = null; setPending(null);
       setView(v => v ? { ...v, playerId: null } : v);
       if (connectionRef.current?.open) connectionRef.current.send({ type: 'choose', playerId: null }); else setRetry(r => r + 1);
     },
