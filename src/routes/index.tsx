@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
 import { fmt, START_BONUS, PAWN_COLORS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { BoardPanel } from "@/components/BoardPanel";
+import { HostGrid } from "@/components/HostGrid";
+import { PRESETS, TILE_IDS, TILE_META, defaultLayout, loadLayout, type Layout } from "@/lib/host-layout";
 import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { playSound, playDouble, useMuted } from "@/lib/sounds";
@@ -297,7 +299,12 @@ function LastFlow({ entry }: { entry: Entry | undefined }) {
 function Bank() {
   const room = useBankRoom();
   const [newName, setNewName] = useState("");
-  const [show3d, setShow3d] = useState(false);
+  const [layout, setLayoutState] = useState<Layout>(defaultLayout);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { setLayoutState(loadLayout(localStorage.getItem('bank-host-layout'))); }, []);
+  const setLayout = (l: Layout) => { setLayoutState(l); localStorage.setItem('bank-host-layout', JSON.stringify(l)); };
+  const show3d = layout.board3d.on;
+  const setShow3d = (f: (v: boolean) => boolean) => setLayout({ ...layout, board3d: { ...layout.board3d, on: f(show3d) } });
   const [picked, setPicked] = useState<string | null>(null);
   const [fx, setFx] = useState<Record<string, Fx>>({});
   const previous = useRef<Record<string, number>>({});
@@ -325,6 +332,29 @@ function Bank() {
   const addPlayer = () => { if (room.change({ type: 'add', name: newName })) setNewName(''); };
   const cards = (cols: string) => <div className={`grid gap-3 ${cols}`}>{state.players.map(p => <div key={p.id} className="min-w-0"><PlayerCard p={p} selected={picked === p.id} target={false} fx={fx[p.id]} onClick={() => setPicked(c => c === p.id ? null : p.id)} onRemove={() => { if (confirm(`Usunąć gracza ${p.name}?`)) room.change({ type: 'remove', playerId: p.id }); }} /><p className={`mt-1 truncate text-xs font-bold ${room.connections.includes(p.id) ? 'text-success' : 'text-foreground/40'}`}>{roller === p.id ? '🎲 Teraz · ' : ''}{state.turn?.skip[p.id] ? `⏸ ${state.turn.skip[p.id]} · ` : ''}{room.connections.includes(p.id) ? '● Połączony' : '○ Bez telefonu'}{settings.mode === 'kiosk' && settings.leaderId === p.id ? ' · 👑 Lider' : ''}</p>{host && (p.out ? <Button size="sm" variant="ghost" onClick={() => room.change({ type: 'revive', playerId: p.id })} className="mt-1 h-8 w-full text-xs border border-success/50 text-success hover:bg-success/10"><RotateCcw />Przywróć do gry</Button> : <Button size="sm" variant="ghost" onClick={() => { if (confirm(`${p.name} ogłasza bankructwo?`)) room.change({ type: 'bankrupt', playerId: p.id }); }} className="mt-1 h-8 w-full text-xs border border-destructive/40 text-destructive hover:bg-destructive/10">💀 Bankructwo</Button>)}</div>)}</div>;
   const lastRoll = room.view?.roll;
+  const tiles = {
+    players: <section className="min-w-0"><div className="mb-2 flex items-center justify-between"><h2 className="font-black">Gracze <span className="text-xs font-normal text-foreground/60">· dotknij, by wybrać</span></h2></div>
+      {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-2 rounded-lg border border-gold/40 bg-gold/10 p-2 text-sm font-bold">Wybierz lidera w ⚙️ Opcjach gry.</p>}
+      {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
+      {cards('grid-cols-[repeat(auto-fill,minmax(170px,1fr))]')}</section>,
+    controls: <div className="min-w-0 space-y-2">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} pickId={picked} onPick={setPicked} /></div>,
+    turns: settings.dice ? <TurnPanel state={state} change={room.change} /> : null,
+    board: settings.mode === 'free' && settings.fields ? <BoardPanel state={state} myId={myId} host change={room.change} popup={false} /> : null,
+    board3d: <div className="h-full [&>div]:!h-full [&>div]:!min-h-0"><ClientOnly fallback={<div className="h-full rounded-xl bg-foreground/5" />}><Suspense fallback={<div className="grid h-full place-items-center rounded-xl bg-foreground/5 text-gold">Ładowanie planszy…</div>}><Board3D state={state} /></Suspense></ClientOnly></div>,
+    last: state.history[0] ? <LastFlow entry={state.history[0]} /> : <div className="bank-panel grid h-full place-items-center rounded-xl border border-foreground/15 text-sm text-foreground/50">Brak operacji</div>,
+    history: <div className="[&>section]:mt-0"><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} /></div>,
+    stats: <div className="bank-panel grid h-full grid-cols-3 items-center gap-2 rounded-xl border border-foreground/15 p-2 text-center"><div><p className="text-[11px] uppercase text-foreground/60">Dług</p><b className="text-destructive tabular-nums">{fmt(totalDebt)}</b></div><div><p className="text-[11px] uppercase text-foreground/60">W obiegu</p><b className="text-gold tabular-nums">{state.players.reduce((s, p) => s + Math.max(0, p.balance), 0).toLocaleString('pl-PL')} €</b></div><div><p className="text-[11px] uppercase text-foreground/60">Telefony</p><b className="text-success">{room.connections.length}/{state.players.length}</b></div></div>,
+  };
+  const hostScreen = <div className="space-y-3">
+    {editing && <div className="bank-panel sticky top-2 z-30 space-y-3 rounded-xl border-2 border-gold p-3">
+      <div className="flex flex-wrap items-center gap-2"><b className="mr-auto text-gold">🧩 Tryb dostosowania · przeciągaj za pasek, zmieniaj rozmiar za róg</b>
+        <select aria-label="Gotowy układ" defaultValue="" onChange={e => { const p = PRESETS[e.target.value]; if (p) setLayout(structuredClone(p.layout)); e.target.value = ''; }} className="bank-input min-h-10 py-1"><option value="">Gotowe układy…</option>{Object.entries(PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}</select>
+        <Button variant="ghost" onClick={() => { if (confirm('Przywrócić domyślny układ?')) setLayout(defaultLayout()); }} className="h-10 border border-foreground/20"><RotateCcw />Domyślny</Button>
+        <Button onClick={() => setEditing(false)} className="h-10 font-black" style={{ background: 'var(--gradient-gold)' }}>✓ Zakończ</Button></div>
+      <div className="flex flex-wrap gap-2">{TILE_IDS.map(id => <label key={id} className={`flex items-center gap-2 rounded-lg border px-2 py-1 text-sm font-bold ${layout[id].on ? 'border-gold/60' : 'border-foreground/15 opacity-60'}`}>{TILE_META[id].label}<Switch checked={layout[id].on} onCheckedChange={v => setLayout({ ...layout, [id]: { ...layout[id], on: v, y: v ? Math.max(0, ...TILE_IDS.filter(k => layout[k].on).map(k => layout[k].y + layout[k].h)) : layout[id].y } })} /></label>)}</div>
+    </div>}
+    <HostGrid layout={layout} onChange={setLayout} editing={editing} tiles={tiles} />
+  </div>;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <Stars size={900} className="animate-spin-slow absolute left-1/2 top-[-360px] -ml-[450px] opacity-[0.05]" />
@@ -337,7 +367,7 @@ function Bank() {
           <div className="relative grid h-10 w-10 shrink-0 place-items-center"><Stars size={40} className="animate-spin-slow absolute inset-0" /><span className="text-xl font-black text-gold">€</span></div>
           <div className="min-w-0"><h1 className="shimmer-gold text-xl font-black uppercase sm:text-3xl">Bank Europejski</h1><p className="mt-1 text-xs text-foreground/60">Biznes po Europejsku</p></div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">{host && room.view && <Sheet><SheetTrigger asChild><Button variant="ghost" aria-label="Opcje gry" title="Opcje gry" className="h-10 border border-gold/40 px-3 text-gold hover:bg-foreground/10"><Settings2 /><span className="hidden sm:inline">Opcje gry</span></Button></SheetTrigger><SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto border-gold/30 bg-eu-deep text-foreground"><SheetHeader><SheetTitle className="text-gold">Opcje gry</SheetTitle></SheetHeader><div className="mt-4 space-y-6"><div><p className="mb-2 text-xs font-bold uppercase text-foreground/60">Gracze</p><form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form><div className="mt-3 space-y-2">{state.players.map(p => <div key={p.id} className="flex items-center gap-2"><span className="w-20 truncate text-sm font-bold">{p.name}</span><ColorPicker value={p.color} onPick={c => room.change({ type: 'color', playerId: p.id, name: c })} /></div>)}</div></div><HostSettings settings={settings} players={state.players} change={room.change} /><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} /></div></SheetContent></Sheet>}{host && room.view && <Button variant="ghost" onClick={() => setShow3d(v => !v)} aria-pressed={show3d} className={`h-10 border px-3 ${show3d ? "border-gold bg-gold/20 text-gold" : "border-gold/40 text-gold"} hover:bg-foreground/10`}>🎲<span className="hidden sm:inline">Plansza 3D</span></Button>}{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
+        <div className="flex shrink-0 items-center gap-1">{host && room.view && <Sheet><SheetTrigger asChild><Button variant="ghost" aria-label="Opcje gry" title="Opcje gry" className="h-10 border border-gold/40 px-3 text-gold hover:bg-foreground/10"><Settings2 /><span className="hidden sm:inline">Opcje gry</span></Button></SheetTrigger><SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto border-gold/30 bg-eu-deep text-foreground"><SheetHeader><SheetTitle className="text-gold">Opcje gry</SheetTitle></SheetHeader><div className="mt-4 space-y-6"><div><p className="mb-2 text-xs font-bold uppercase text-foreground/60">Gracze</p><form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form><div className="mt-3 space-y-2">{state.players.map(p => <div key={p.id} className="flex items-center gap-2"><span className="w-20 truncate text-sm font-bold">{p.name}</span><ColorPicker value={p.color} onPick={c => room.change({ type: 'color', playerId: p.id, name: c })} /></div>)}</div></div><SheetTrigger asChild><Button onClick={() => setEditing(true)} className="h-12 w-full font-black" style={{ background: 'var(--gradient-gold)' }}>🧩 Dostosuj ekran hosta</Button></SheetTrigger><HostSettings settings={settings} players={state.players} change={room.change} /><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} /></div></SheetContent></Sheet>}{host && room.view && <Button variant="ghost" onClick={() => setShow3d(v => !v)} aria-pressed={show3d} className={`h-10 border px-3 ${show3d ? "border-gold bg-gold/20 text-gold" : "border-gold/40 text-gold"} hover:bg-foreground/10`}>🎲<span className="hidden sm:inline">Plansza 3D</span></Button>}{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
       </header>
       {room.error && <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm"><span>{room.error}</span>{room.started && room.status === 'offline' && <Button onClick={room.reconnect} size="sm"><RotateCcw />Połącz ponownie</Button>}</div>}
       {!room.started ? <section className="mx-auto max-w-2xl py-10 sm:py-16">
@@ -348,9 +378,7 @@ function Bank() {
         </div>
       </section> : !room.view ? <div className="py-16 text-center"><Wifi className="mx-auto mb-4 animate-pulse text-gold" /><p className="font-bold">{room.status === 'offline' ? 'Brak połączenia z hostem' : 'Łączenie z tabletem…'}</p></div> : <>
         <div className="my-2 min-w-0"><p className="flex items-center gap-2 text-sm font-bold text-gold">{host || leader ? <Crown /> : <Smartphone />}{host ? 'Panel hosta' : me ? `${me.name}${leader ? ' · Lider' : ''}` : 'Wybierz siebie'}</p><p className="mt-1 flex items-center gap-2 text-xs text-foreground/60">{room.status === 'online' ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-destructive" />}{room.status === 'online' ? host ? `Połączonych graczy: ${room.connections.length}` : 'Połączono z hostem' : 'Bez połączenia · ostatni stan'}</p></div>
-        {host && show3d && <div className="mb-4"><ClientOnly fallback={<div className="h-[72vh] rounded-xl bg-foreground/5" />}><Suspense fallback={<div className="grid h-[72vh] place-items-center rounded-xl bg-foreground/5 text-gold">Ładowanie planszy…</div>}><Board3D state={state} /></Suspense></ClientOnly>{!settings.fields && <p className="mt-2 text-center text-xs text-foreground/60">Włącz „Liczenie pól” (tryb Każdy), by pionki chodziły po planszy.</p>}</div>}
-        {host && settings.dice && <TurnPanel state={state} change={room.change} />}
-        {settings.mode === 'free' && settings.fields && (host || me) && <BoardPanel state={state} myId={myId} host={host} change={room.change} popup={!host} />}
+        {!host && settings.mode === 'free' && settings.fields && me && <BoardPanel state={state} myId={myId} host={host} change={room.change} popup={!host} />}
         {!host && !me ? <section className="py-5"><h2 className="mb-5 text-2xl font-black">Kim jesteś?</h2>{state.players.length === 0 && <p className="text-foreground/60">Czekamy, aż host doda graczy…</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{state.players.map(p => <Button key={p.id} variant="ghost" className="bank-panel h-24 min-w-0 whitespace-normal rounded-lg border border-foreground/20 text-lg font-bold hover:bg-foreground/10" onClick={() => room.choose(p.id)}>{room.pending === p.id ? <span className="animate-pulse">Łączenie… {p.name}</span> : p.name}</Button>)}</div></section>
         : !host && me ? <section className="mx-auto max-w-2xl space-y-3 py-1">
           <div className="flex items-center justify-between gap-2">{me.out ? <p className="font-black text-destructive">💀 BANKRUT</p> : <span />}<Button size="sm" variant="ghost" onClick={room.switchPlayer} className="border border-foreground/20 hover:bg-foreground/10">🔄 Zmień gracza</Button></div>
@@ -360,19 +388,7 @@ function Bank() {
           {settings.mode === 'free' && <Controls players={state.players} change={room.change} fixedSender={me.id} />}
           {leader && <History entries={state.history.slice(0, 30)} onUndo={id => room.change({ type: 'undo', entryId: id })} />}
         </section>
-        : settings.mode === 'central' || settings.mode === 'kiosk' ? <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <section className="min-w-0"><div className="mb-2 flex items-center justify-between"><h2 className="font-black">Gracze <span className="text-xs font-normal text-foreground/60">· dotknij, by wybrać</span></h2><span className="text-xs text-foreground/60">Dług: <b className="text-destructive">{fmt(totalDebt)}</b></span></div>
-            {settings.mode === 'kiosk' && !settings.leaderId && <p className="mb-2 rounded-lg border border-gold/40 bg-gold/10 p-2 text-sm font-bold">Wybierz lidera w ⚙️ Opcjach gry.</p>}
-            {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
-            {cards('grid-cols-2 lg:grid-cols-3')}
-          </section>
-          <div className="min-w-0 space-y-2 md:sticky md:top-2">{canRoll && <RollButton onRoll={roll} />}<Controls players={state.players} change={room.change} pickId={picked} onPick={setPicked} /></div>
-        </div>
-        : <section>
-          <LastFlow entry={state.history[0]} />
-          {state.players.length === 0 && <p className="py-8 text-center text-foreground/50">Brak graczy — dodaj ich w ⚙️ Opcjach gry</p>}
-          {cards('grid-cols-2 md:grid-cols-3 lg:grid-cols-4')}
-        </section>}
+        : hostScreen}
       </>}
     </div>
   </main>;
