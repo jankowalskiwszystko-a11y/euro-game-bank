@@ -34,7 +34,7 @@ export const PRESETS: Record<string, { label: string; layout: Layout }> = {
     stats: t(0, 17, 6, 2, false), history: t(0, 19, 6, 6, false), board: t(0, 25, 12, 10, false), board3d: t(0, 35, 12, 12, false) } },
 };
 
-export const defaultLayout = (): Layout => structuredClone(PRESETS.tablet!.layout);
+export const defaultLayout = (): Layout => structuredClone(PRESETS["tablet"]!.layout);
 
 export const clampTile = (id: TileId, tile: Tile): Tile => {
   const m = TILE_META[id];
