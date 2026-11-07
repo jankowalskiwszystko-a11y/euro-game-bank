@@ -174,7 +174,7 @@
   --eu-mid: oklch(0.24 0.015 260);
   --gold: oklch(0.8 0.12 82);
   --gold-deep: oklch(0.64 0.11 70);
-  --gradient-sky: radial-gradient(ellipse at top, var(--eu-mid), var(--eu-deep) 70%);
+  --gradient-sky: var(--gradient-arcade);
   --gradient-arcade: radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.8 0.12 82 / 9%), transparent 60%), radial-gradient(ellipse at bottom, oklch(0.17 0.012 260), oklch(0.11 0.008 260));
   --gradient-gold: linear-gradient(135deg, var(--gold), var(--gold-deep));
   --gradient-card: linear-gradient(160deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2.5%));
