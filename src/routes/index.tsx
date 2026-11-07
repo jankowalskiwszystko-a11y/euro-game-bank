@@ -365,7 +365,7 @@ function Bank() {
   </div>;
   return <main className="bank-background relative min-h-screen overflow-x-hidden text-foreground">
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      <Stars size={900} className="animate-spin-slow absolute left-1/2 top-[-360px] -ml-[450px] opacity-[0.05]" />
+      {/* tło: subtelna winieta */}
     </div>
     {host && <DiceOverlay roll={lastRoll ?? null} />}
     {room.view && <GameFx state={state} host={host} onRevive={id => room.change({ type: 'revive', playerId: id })} onReset={() => room.change({ type: 'reset' })} />}
