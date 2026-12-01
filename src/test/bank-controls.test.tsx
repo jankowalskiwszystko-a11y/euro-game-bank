@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBankRoom } from '@/hooks/use-bank-room';
+import { useBankRoomV2 } from '@/hooks/use-bank-room-v2';
 import { Route } from '@/routes/index';
 import { applyAction, type Action, type BankState } from '@/lib/bank-model';
 
 vi.mock('@/hooks/use-bank-room', () => ({ useBankRoom: vi.fn() }));
+vi.mock('@/hooks/use-bank-room-v2', () => ({ useBankRoomV2: vi.fn() }));
 
 const initial = (): BankState => ({
   players: [{ id: 'a', name: 'Anna', balance: 0 }, { id: 'b', name: 'Bartek', balance: 0 }],
@@ -14,11 +16,13 @@ let state: BankState;
 let change: ReturnType<typeof vi.fn<(action: Action) => boolean>>;
 
 function open(role: 'host' | 'player' = 'player') {
-  vi.mocked(useBankRoom).mockReturnValue({
+  const room = {
     view: { code: 'test', role, playerId: role === 'player' ? 'a' : null, state, version: 0, settings: { mode: role === 'host' ? 'central' : 'free', dice: false, leaderId: null, startBalance: 0, bankruptAt: null }, roll: null },
     status: 'online', error: '', connections: [], savedHost: false, pending: null, started: true, role,
     change, host: vi.fn(), join: vi.fn(), choose: vi.fn(), switchPlayer: vi.fn(), reconnect: vi.fn(), leave: vi.fn(),
-  });
+  };
+  vi.mocked(useBankRoom).mockReturnValue(room as ReturnType<typeof useBankRoom>);
+  vi.mocked(useBankRoomV2).mockReturnValue(room as ReturnType<typeof useBankRoomV2>);
   const Component = Route.options.component;
   if (!Component) throw new Error('Bank page is missing');
   render(<Component />);

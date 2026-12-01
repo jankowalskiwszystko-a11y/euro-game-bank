@@ -1,0 +1,38 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useBankRoom } from '@/hooks/use-bank-room';
+import { useBankRoomV2 } from '@/hooks/use-bank-room-v2';
+import { Route } from '@/routes/index';
+
+vi.mock('@/hooks/use-bank-room', () => ({ useBankRoom: vi.fn() }));
+vi.mock('@/hooks/use-bank-room-v2', () => ({ useBankRoomV2: vi.fn() }));
+
+const lobby = () => ({ view: null, status: 'idle' as const, error: '', connections: [], savedHost: false, pending: null, started: false, role: undefined,
+  change: vi.fn(), host: vi.fn(), join: vi.fn(), choose: vi.fn(), switchPlayer: vi.fn(), reconnect: vi.fn(), leave: vi.fn() });
+let v1: ReturnType<typeof lobby>; let v2: ReturnType<typeof lobby>;
+function open() {
+  vi.mocked(useBankRoom).mockReturnValue(v1 as unknown as ReturnType<typeof useBankRoom>);
+  vi.mocked(useBankRoomV2).mockReturnValue(v2 as unknown as ReturnType<typeof useBankRoomV2>);
+  const Component = Route.options.component;
+  if (!Component) throw new Error('Bank page is missing');
+  render(<Component />);
+}
+beforeEach(() => { localStorage.clear(); v1 = lobby(); v2 = lobby(); });
+afterEach(cleanup);
+
+describe('Connection version choice on entry', () => {
+  it('uses the new connection by default', () => {
+    open();
+    fireEvent.click(screen.getByText('Jestem hostem'));
+    expect(v2.host).toHaveBeenCalledTimes(1);
+    expect(v1.host).not.toHaveBeenCalled();
+  });
+  it('uses the old connection after picking "Wersja stara" and remembers it', () => {
+    open();
+    fireEvent.click(screen.getByRole('radio', { name: /Wersja stara/ }));
+    fireEvent.click(screen.getByText('Jestem graczem'));
+    expect(v1.join).toHaveBeenCalledTimes(1);
+    expect(v2.join).not.toHaveBeenCalled();
+    expect(localStorage.getItem('bank-connection-version')).toBe('v1');
+  });
+});

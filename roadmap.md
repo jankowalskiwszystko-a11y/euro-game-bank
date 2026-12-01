@@ -8,6 +8,7 @@
 - [x] Testy zasad, zapis salda i przywrócenie gry hosta.
 - [x] Tablet: pełny ekran + klawiatura bez przewijania
 - [x] Bankructwo, przywracanie, koniec gry z animacją, dźwięki na tablecie (bez wibracji)
+- [x] Wybór wersji połączenia przy wejściu: stara (dotychczasowa) i nowa (automatyczne ponowne łączenie, heartbeat, przejmowanie hosta po odświeżeniu).
 - [ ] Weryfikacja połączenia na fizycznym tablecie i telefonie (wymaga urządzeń użytkownika).
 - [x] Tryb „Liczenie pól” (tryb Każdy): 40 pól, zakup, domki, hotel, czynsz, monopol, odkup, specjalne domki, przenoszenie przez hosta.
 - [x] Plansza 3D na tablecie hosta: pionki z kolorami, skoki po polach, domki/hotele, karta pola.

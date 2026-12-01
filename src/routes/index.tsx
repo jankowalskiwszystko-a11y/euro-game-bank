@@ -4,6 +4,7 @@ import { ClientOnly } from "@tanstack/react-router";
 const Board3D = lazy(() => import("@/components/Board3D"));
 import { Button } from "@/components/ui/button";
 import { useBankRoom } from "@/hooks/use-bank-room";
+import { useBankRoomV2 } from "@/hooks/use-bank-room-v2";
 import { fmt, START_BONUS, PAWN_COLORS, defaultSettings, currentRoller, winner, type Player, type Entry, type Action, type GameMode, type Settings, type Roll, type BankState } from "@/lib/bank-model";
 import { BoardPanel } from "@/components/BoardPanel";
 import { HostGrid } from "@/components/HostGrid";
@@ -297,7 +298,12 @@ function LastFlow({ entry }: { entry: Entry | undefined }) {
 }
 
 function Bank() {
-  const room = useBankRoom();
+  const roomV1 = useBankRoom();
+  const roomV2 = useBankRoomV2();
+  const [version, setVersionState] = useState<'v1' | 'v2'>('v2');
+  useEffect(() => { const v = localStorage.getItem('bank-connection-version'); if (v === 'v1' || v === 'v2') setVersionState(v); }, []);
+  const setVersion = (v: 'v1' | 'v2') => { setVersionState(v); localStorage.setItem('bank-connection-version', v); };
+  const room = version === 'v1' ? roomV1 : roomV2;
   const [newName, setNewName] = useState("");
   const [layout, setLayoutState] = useState<Layout>(defaultLayout);
   const [editing, setEditing] = useState(false);
@@ -365,13 +371,14 @@ function Bank() {
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-foreground/15 pb-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative grid h-10 w-10 shrink-0 place-items-center"><Stars size={40} className="animate-spin-slow absolute inset-0" /><span className="text-xl font-black text-gold">€</span></div>
-          <div className="min-w-0"><h1 className="shimmer-gold text-xl font-black uppercase sm:text-3xl">Bank Europejski</h1><p className="mt-1 text-xs text-foreground/60">Biznes po Europejsku</p></div>
+          <div className="min-w-0"><h1 className="shimmer-gold text-xl font-black uppercase sm:text-3xl">Bank Europejski</h1><p className="mt-1 text-xs text-foreground/60">Biznes po Europejsku{room.started ? ` · ${version === 'v1' ? 'wersja stara' : 'wersja nowa'}` : ''}</p></div>
         </div>
         <div className="flex shrink-0 items-center gap-1">{host && room.view && <Sheet><SheetTrigger asChild><Button variant="ghost" aria-label="Opcje gry" title="Opcje gry" className="h-10 border border-gold/40 px-3 text-gold hover:bg-foreground/10"><Settings2 /><span className="hidden sm:inline">Opcje gry</span></Button></SheetTrigger><SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto border-gold/30 bg-eu-deep text-foreground"><SheetHeader><SheetTitle className="text-gold">Opcje gry</SheetTitle></SheetHeader><div className="mt-4 space-y-6"><div><p className="mb-2 text-xs font-bold uppercase text-foreground/60">Gracze</p><form onSubmit={e => { e.preventDefault(); addPlayer(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><input aria-label="Imię nowego gracza" placeholder="Imię nowego gracza" maxLength={40} value={newName} onChange={e => setNewName(e.target.value)} className="bank-input min-w-0" /><Button type="submit" disabled={!newName.trim()} className="h-12"><Plus />Dodaj</Button></form><div className="mt-3 space-y-2">{state.players.map(p => <div key={p.id} className="flex items-center gap-2"><span className="w-20 truncate text-sm font-bold">{p.name}</span><ColorPicker value={p.color} onPick={c => room.change({ type: 'color', playerId: p.id, name: c })} /></div>)}</div></div><SheetTrigger asChild><Button onClick={() => setEditing(true)} className="h-12 w-full font-black" style={{ background: 'var(--gradient-gold)' }}>🧩 Dostosuj ekran hosta</Button></SheetTrigger><HostSettings settings={settings} players={state.players} change={room.change} /><History entries={state.history.slice(0, 40)} onUndo={id => room.change({ type: 'undo', entryId: id })} onReset={() => { if (confirm('Nowa gra? Wszystkie salda zostaną wyzerowane.')) room.change({ type: 'reset' }); }} /></div></SheetContent></Sheet>}{host && room.view && <Button variant="ghost" onClick={() => setShow3d(v => !v)} aria-pressed={show3d} className={`h-10 border px-3 ${show3d ? "border-gold bg-gold/20 text-gold" : "border-gold/40 text-gold"} hover:bg-foreground/10`}>🎲<span className="hidden sm:inline">Plansza 3D</span></Button>}{host && <MuteButton />}<FullscreenButton />{room.started && <Button variant="ghost" size="icon" title={host ? 'Wróć do wyboru roli (gra zostaje zapisana)' : 'Opuść grę'} aria-label="Wróć do wyboru roli" onClick={room.leave} className="text-foreground/70 hover:bg-foreground/10"><LogOut /></Button>}</div>
       </header>
       {room.error && <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm"><span>{room.error}</span>{room.started && room.status === 'offline' && <Button onClick={room.reconnect} size="sm"><RotateCcw />Połącz ponownie</Button>}</div>}
       {!room.started ? <section className="mx-auto max-w-2xl py-10 sm:py-16">
         <p className="mb-3 text-xs font-bold uppercase text-gold">Wspólna rozgrywka</p><h2 className="text-3xl font-black">Kto dziś trzyma bank?</h2>
+        <div className="mt-6"><p className="mb-2 text-xs font-bold uppercase text-foreground/60">Wersja połączenia (wszystkie urządzenia muszą mieć tę samą)</p><div role="radiogroup" aria-label="Wersja połączenia" className="grid grid-cols-2 gap-2">{([['v1', 'Wersja stara', 'Dotychczasowe łączenie'], ['v2', 'Wersja nowa', 'Automatyczne ponowne łączenie']] as const).map(([v, label, hint]) => <button key={v} type="button" role="radio" aria-checked={version === v} onClick={() => setVersion(v)} className={`rounded-lg border p-3 text-left transition ${version === v ? 'border-gold bg-gold/15 text-gold' : 'border-foreground/20 text-foreground/70 hover:bg-foreground/10'}`}><span className="block font-black">{label}</span><span className="block text-xs opacity-70">{hint}</span></button>)}</div></div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <Button onClick={room.host} variant="ghost" className="bank-panel flex h-auto min-h-44 flex-col items-start whitespace-normal rounded-lg border border-gold/40 p-6 text-left hover:bg-foreground/10"><Crown className="mb-3 text-gold" /><span className="text-xl font-black">Jestem hostem</span><span className="text-sm text-foreground/60">{room.savedHost ? 'Wróć do zapisanej gry' : 'Rozpocznij grę'}</span><ArrowRight className="ml-auto text-gold" /></Button>
           <Button onClick={room.join} variant="ghost" className="bank-panel flex h-auto min-h-44 flex-col items-start whitespace-normal rounded-lg border border-success/40 p-6 text-left hover:bg-foreground/10"><Smartphone className="mb-3 text-success" /><span className="text-xl font-black">Jestem graczem</span><span className="text-sm text-foreground/60">Dołącz do hosta</span><ArrowRight className="ml-auto text-success" /></Button>

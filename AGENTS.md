@@ -14,3 +14,4 @@
 - A fixed project-specific signalling peer identity connects the single host automatically; there is no room-code workflow, and a second concurrent host must be rejected.
 - Field-counting rules live in src/lib/board.ts and run through bank-model's 'board' action, so only the host applies them.
 - Physical board geometry lives in src/lib/board-layout.ts separately from game rules, so rendering preserves the photographed corners without changing field numbers or saved games.
+- Two connection systems coexist: use-bank-room (old, frozen) and use-bank-room-v2 (new work) with separate signalling identities but the same saved host game, chosen on the entry screen, so the user can fall back while testing on real devices.
