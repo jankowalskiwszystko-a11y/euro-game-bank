@@ -2,11 +2,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBankRoom } from '@/hooks/use-bank-room';
 import { useBankRoomV2 } from '@/hooks/use-bank-room-v2';
+import { useBankRoomDb } from '@/hooks/use-bank-room-db';
 import { Route } from '@/routes/index';
 import { applyAction, type Action, type BankState } from '@/lib/bank-model';
 
 vi.mock('@/hooks/use-bank-room', () => ({ useBankRoom: vi.fn() }));
 vi.mock('@/hooks/use-bank-room-v2', () => ({ useBankRoomV2: vi.fn() }));
+vi.mock('@/hooks/use-bank-room-db', () => ({ useBankRoomDb: vi.fn() }));
 
 const initial = (): BankState => ({
   players: [{ id: 'a', name: 'Anna', balance: 0 }, { id: 'b', name: 'Bartek', balance: 0 }],
@@ -23,6 +25,7 @@ function open(role: 'host' | 'player' = 'player') {
   };
   vi.mocked(useBankRoom).mockReturnValue(room as ReturnType<typeof useBankRoom>);
   vi.mocked(useBankRoomV2).mockReturnValue(room as ReturnType<typeof useBankRoomV2>);
+  vi.mocked(useBankRoomDb).mockReturnValue(room as unknown as ReturnType<typeof useBankRoomDb>);
   const Component = Route.options.component;
   if (!Component) throw new Error('Bank page is missing');
   render(<Component />);
