@@ -12,3 +12,5 @@
 - [ ] Weryfikacja połączenia na fizycznym tablecie i telefonie (wymaga urządzeń użytkownika).
 - [x] Tryb „Liczenie pól” (tryb Każdy): 40 pól, zakup, domki, hotel, czynsz, monopol, odkup, specjalne domki, przenoszenie przez hosta.
 - [x] Plansza 3D na tablecie hosta: pionki z kolorami, skoki po polach, domki/hotele, karta pola.
+- [x] Mobilna gra (/mobile): plansza 2.5D, kości, ruch, START, kupno, domki/hotel, czynsz, więzienie, karty, bankructwo — na jednym telefonie (podawany z ręki do ręki).
+- [ ] Mobilna gra przez sieć: każdy gracz na swoim telefonie (synchronizacja przez bazę).

@@ -16,3 +16,4 @@
 - Physical board geometry lives in src/lib/board-layout.ts separately from game rules, so rendering preserves the photographed corners without changing field numbers or saved games.
 - Three connection systems coexist, chosen on the entry screen, sharing the same host localStorage game: use-bank-room (old, frozen), use-bank-room-v2 (PeerJS) and use-bank-room-db (default), so the user can fall back while testing on real devices.
 - use-bank-room-db syncs through the user's own Supabase on Vercel (VITE_SUPABASE_* env there; table public.game_rooms row 'main' + realtime broadcast/presence on channel bank-room-main), because P2P links kept dropping; the host still alone applies actions.
+- Mobile game (/mobile) rules live in src/lib/mobile-game.ts (pure, saved in localStorage 'mobile-game-v1'), separate from bank-model, so the digital game never touches the physical-board bank state.
