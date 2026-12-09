@@ -225,3 +225,7 @@
 @keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(110vh) rotate(900deg); opacity: .6; } }
 @utility animate-stamp { animation: stamp .6s cubic-bezier(.2,.8,.3,1.2) both; }
 @utility animate-confetti { animation: confetti 3.2s linear infinite; }
+@keyframes dice-roll { 0% { transform: rotate(0) translateY(0); } 30% { transform: rotate(200deg) translateY(-18px); } 60% { transform: rotate(420deg) translateY(0); } 100% { transform: rotate(720deg); } }
+@keyframes rotate-hint { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
+@utility animate-dice { animation: dice-roll .35s linear infinite; }
+@utility animate-rotate-hint { animation: rotate-hint 1.8s ease-in-out infinite alternate; }

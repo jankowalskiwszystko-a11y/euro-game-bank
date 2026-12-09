@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FIELDS } from "@/lib/board";
-import { newGame, roll, buy, build, endTurn, canBuy, canBuild, rentOf, type MGame } from "@/lib/mobile-game";
+import { newGame, roll, buy, build, endTurn, canBuy, canBuild, rentOf, botStep, isBotTurn, type MGame } from "@/lib/mobile-game";
 
 export const Route = createFileRoute("/mobile")({
   head: () => ({ meta: [
@@ -27,65 +27,116 @@ function cell(n: number): [number, number] {
 }
 const DOTS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function Die({ v, spin }: { v: number; spin: boolean }) {
-  return <div className={`grid h-12 w-12 grid-cols-3 grid-rows-3 gap-0.5 rounded-xl bg-foreground p-2 shadow-lg ${spin ? "animate-spin" : ""}`}>
-    {Array.from({ length: 9 }, (_, i) => <span key={i} className={`rounded-full ${DOTS[v]?.includes(i) ? "bg-background" : ""}`} />)}
+  return <div className={`grid h-[min(9dvh,48px)] w-[min(9dvh,48px)] grid-cols-3 grid-rows-3 gap-0.5 rounded-xl bg-linear-to-br from-white to-slate-300 p-1.5 shadow-[0_6px_0_#0006,0_10px_20px_#0008] transition-transform ${spin ? "animate-dice" : ""}`}>
+    {Array.from({ length: 9 }, (_, i) => <span key={i} className={`rounded-full ${DOTS[v]?.includes(i) ? "bg-slate-900" : ""}`} />)}
   </div>;
 }
 
 function MobileGame() {
   const [g, setG] = useState<MGame | null>(null);
-  const [names, setNames] = useState("Ja, Dziewczyna");
+  const [me, setMe] = useState("Ja");
+  const [others, setOthers] = useState("");
+  const [bots, setBots] = useState(1);
   const [spin, setSpin] = useState(false);
+  const [disp, setDisp] = useState<Record<string, number>>({});
+  const [flash, setFlash] = useState<string | null>(null);
   useEffect(() => { const s = localStorage.getItem(KEY); if (s) setG(JSON.parse(s) as MGame); }, []);
   useEffect(() => { if (g) localStorage.setItem(KEY, JSON.stringify(g)); }, [g]);
+  // Pawns hop field by field towards their real position.
+  useEffect(() => {
+    if (!g) return;
+    const t = setTimeout(() => setDisp(d => {
+      const n = { ...d }; let changed = false;
+      for (const x of g.players) { const c = d[x.id] ?? x.pos; if (c !== x.pos) { n[x.id] = (c % 40) + 1; changed = true; } else n[x.id] = c; }
+      return changed || Object.keys(d).length !== g.players.length ? n : d;
+    }), 170);
+    return () => clearTimeout(t);
+  }, [g, disp]);
+  const moving = !!g && g.players.some(x => (disp[x.id] ?? x.pos) !== x.pos);
+  useEffect(() => { if (g?.log[0]) { setFlash(g.log[0]); const t = setTimeout(() => setFlash(null), 1800); return () => clearTimeout(t); } return undefined; }, [g?.log[0]]);
+  const doRoll = () => { setSpin(true); setTimeout(() => { setSpin(false); setG(x => x && roll(x)); }, 700); };
+  // Bots act on their own with readable pauses.
+  useEffect(() => {
+    if (!g || !isBotTurn(g) || spin || moving) return;
+    const t = setTimeout(() => { if (g.phase === "roll") doRoll(); else setG(x => x && botStep(x)); }, g.phase === "roll" ? 700 : 1000);
+    return () => clearTimeout(t);
+  }, [g, spin, moving]);
 
-  if (!g) return <main className="flex h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-    <h1 className="text-3xl font-black text-gold">Mobilna gra</h1>
-    <p className="text-sm text-foreground/70">Wpisz imiona graczy oddzielone przecinkiem (2–6).</p>
-    <input aria-label="Gracze" value={names} onChange={e => setNames(e.target.value)} className="w-full max-w-sm rounded-xl border border-foreground/20 bg-foreground/5 p-3" />
-    <button type="button" onClick={() => { const n = names.split(",").map(s => s.trim()).filter(Boolean).slice(0, 6); if (n.length >= 2) setG(newGame(n)); }} className="rounded-xl bg-gold px-8 py-3 font-black text-background">Zagraj</button>
-    <Link to="/" className="text-sm text-foreground/60 underline">← Bank</Link>
-  </main>;
+  if (!g) {
+    const others_ = others.split(",").map(s => s.trim()).filter(Boolean);
+    const total = (me.trim() ? 1 : 0) + others_.length + bots;
+    return <main className="flex h-dvh items-center justify-center overflow-hidden p-4">
+      <div className="grid w-full max-w-3xl gap-4 rounded-3xl border border-gold/30 bg-card/70 p-5 shadow-2xl backdrop-blur landscape:grid-cols-2">
+        <div className="flex flex-col justify-center gap-2">
+          <h1 className="text-4xl font-black text-gold animate-in fade-in slide-in-from-left">Mobilna gra</h1>
+          <p className="text-sm text-foreground/70">Graj z botami lub ze znajomymi na jednym telefonie. Obróć telefon poziomo 🔄</p>
+          <Link to="/" className="text-sm text-foreground/60 underline">← Bank</Link>
+        </div>
+        <div className="space-y-3">
+          <label className="block text-xs font-bold text-foreground/70">Twoje imię<input value={me} onChange={e => setMe(e.target.value)} className="mt-1 w-full rounded-xl border border-foreground/20 bg-foreground/5 p-2.5 text-base" /></label>
+          <label className="block text-xs font-bold text-foreground/70">Inni gracze (po przecinku, opcjonalnie)<input value={others} onChange={e => setOthers(e.target.value)} placeholder="np. Kasia" className="mt-1 w-full rounded-xl border border-foreground/20 bg-foreground/5 p-2.5 text-base" /></label>
+          <div><div className="text-xs font-bold text-foreground/70">Boty</div>
+            <div className="mt-1 grid grid-cols-4 gap-2">{[0, 1, 2, 3].map(n => <button key={n} type="button" aria-pressed={bots === n} onClick={() => setBots(n)} className={`rounded-xl border py-2 font-black transition active:scale-95 ${bots === n ? "border-gold bg-gold text-background" : "border-foreground/20"}`}>{n === 0 ? "0" : `🤖 ${n}`}</button>)}</div></div>
+          <button type="button" disabled={total < 2 || total > 6} onClick={() => setG(newGame([...(me.trim() ? [me.trim()] : []), ...others_], bots))} className="w-full rounded-xl bg-gold py-3 text-lg font-black text-background shadow-[0_5px_0_#0005] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Zagraj ({total} graczy)</button>
+        </div>
+      </div>
+    </main>;
+  }
 
   const p = g.players[g.current]!;
   const here = FIELDS[p.pos - 1]!;
-  const doRoll = () => { setSpin(true); setTimeout(() => { setSpin(false); setG(x => x && roll(x)); }, 600); };
-  return <main className="flex h-dvh flex-col overflow-hidden">
-    <header className="flex shrink-0 gap-1 overflow-x-auto p-2">
-      {g.players.map((x, i) => <div key={x.id} className={`min-w-0 flex-1 rounded-xl border p-1.5 text-center transition ${i === g.current ? "scale-105 border-gold bg-gold/15" : "border-foreground/10"} ${x.out ? "opacity-30" : ""}`}>
-        <div className="truncate text-xs font-bold"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />{x.name}</div>
-        <div className="text-sm font-black text-gold">{x.money} €</div>
-      </div>)}
-    </header>
-    <div className="flex min-h-0 flex-1 items-center justify-center [perspective:900px]">
-      <div className="relative grid aspect-square w-[min(90vw,62dvh)] grid-cols-11 grid-rows-11 gap-0.5 rounded-2xl bg-foreground/10 p-1 shadow-2xl [transform:rotateX(38deg)] [transform-style:preserve-3d]">
-        <div className="col-start-2 col-end-11 row-start-2 row-end-11 flex flex-col items-center justify-center rounded-xl bg-linear-to-br from-primary/40 to-background text-center">
-          <div className="text-[min(5vw,3dvh)] font-black text-gold">BIZNES</div>
-          <div className="text-[min(2.5vw,1.6dvh)] text-foreground/60">po Europejsku</div>
-          <div className="mt-2 flex gap-2"><Die v={g.dice[0]} spin={spin} /><Die v={g.dice[1]} spin={spin} /></div>
+  const botTurn = isBotTurn(g);
+  const owner = g.props[p.pos] && g.players.find(x => x.id === g.props[p.pos]!.owner);
+  const busy = spin || moving || botTurn;
+  return <main className="relative flex h-dvh overflow-hidden landscape:flex-row portrait:flex-col">
+    <div className="pointer-events-none absolute inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-background/95 text-center portrait:flex">
+      <div className="animate-rotate-hint text-6xl">📱</div><p className="px-8 text-lg font-bold">Obróć telefon poziomo, aby grać na szerokim ekranie</p>
+    </div>
+    <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center [perspective:1100px]">
+      <div className="relative grid aspect-square w-[min(96dvh,62vw)] grid-cols-11 grid-rows-11 gap-[2px] rounded-2xl bg-linear-to-br from-primary/60 to-background p-1 shadow-[0_30px_60px_#000a] [transform:rotateX(28deg)_scale(.96)] [transform-style:preserve-3d]">
+        <div className="col-start-2 col-end-11 row-start-2 row-end-11 flex flex-col items-center justify-center rounded-xl bg-[radial-gradient(circle_at_50%_40%,color-mix(in_oklab,var(--color-primary)_45%,transparent),transparent_70%)] text-center">
+          <div className="text-[min(6dvh,4vw)] font-black tracking-wider text-gold drop-shadow-[0_3px_0_#0008]">BIZNES</div>
+          <div className="text-[min(2.6dvh,1.6vw)] text-foreground/60">po Europejsku</div>
+          <div className="mt-3 flex gap-3"><Die v={g.dice[0]} spin={spin} /><Die v={g.dice[1]} spin={spin} /></div>
+          {flash && <div key={flash} className="mt-3 max-w-[80%] rounded-full bg-background/80 px-3 py-1 text-[min(2.4dvh,1.5vw)] font-bold shadow-lg animate-in zoom-in fade-in">{flash}</div>}
         </div>
-        {FIELDS.map((f, i) => { const n = i + 1, [r, c] = cell(n), pr = g.props[n], owner = pr && g.players.find(x => x.id === pr.owner);
-          return <div key={n} style={{ gridRow: r, gridColumn: c, boxShadow: owner ? `inset 0 0 0 2px ${owner.color}` : undefined }} className={`relative flex flex-col items-center justify-end overflow-visible rounded-md bg-card text-[min(1.6vw,1dvh)] leading-tight shadow-[0_3px_0_rgba(0,0,0,.35)] ${p.pos === n ? "ring-2 ring-gold" : ""}`}>
-            {f.kind === "city" ? <><div className="absolute inset-x-0 top-0 h-1/4 rounded-t-md" style={{ background: HEX[f.color] }} /><span className="truncate px-0.5 font-bold">{f.name}</span></> : <span className="text-[min(3vw,2dvh)]">{ICON[f.kind]}</span>}
-            {pr && <div className="absolute -top-1 flex gap-px">{pr.level === 5 ? <span className="h-2 w-3 rounded-sm bg-destructive shadow" /> : Array.from({ length: pr.level }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-sm bg-accent shadow" />)}</div>}
-            <div className="pointer-events-none absolute inset-0 flex flex-wrap items-center justify-center gap-px">
-              {g.players.filter(x => !x.out && x.pos === n).map(x => <span key={x.id} className="h-[38%] w-[38%] -translate-y-1/2 rounded-full border border-background shadow-[0_4px_4px_rgba(0,0,0,.5)] transition-all duration-500" style={{ background: `radial-gradient(circle at 35% 30%, #fff8, ${x.color})` }} />)}
-            </div>
+        {FIELDS.map((f, i) => { const n = i + 1, [r, c] = cell(n), pr = g.props[n], ow = pr && g.players.find(x => x.id === pr.owner);
+          return <div key={n} style={{ gridRow: r, gridColumn: c, boxShadow: ow ? `inset 0 0 0 2px ${ow.color}, 0 4px 0 #0007` : "0 4px 0 #0007" }} className={`relative flex flex-col items-center justify-end rounded-md bg-card text-slate-900 text-[min(2.3dvh,1.4vw)] leading-none transition ${p.pos === n ? "z-10 -translate-y-1 ring-2 ring-gold" : ""}`}>
+            {f.kind === "city" ? <><div className="absolute inset-x-0 top-0 h-[30%] rounded-t-md" style={{ background: HEX[f.color] }} /><span className="w-full overflow-hidden px-px text-center font-bold">{f.name.slice(0, 5)}</span><span className="text-slate-500">{f.price}</span></> : <span className="text-[min(3.4dvh,2.2vw)]">{ICON[f.kind]}</span>}
+            {pr && <div className="absolute -top-2 flex gap-px">{pr.level === 5 ? <span className="h-3 w-4 rounded-t-sm bg-destructive shadow-[0_2px_0_#0008] animate-in zoom-in" /> : Array.from({ length: pr.level }, (_, k) => <span key={k} className="h-2 w-2 rounded-t-[3px] bg-accent shadow-[0_2px_0_#0008] animate-in zoom-in" />)}</div>}
+          </div>; })}
+        {g.players.filter(x => !x.out).map((x, k) => { const [r, c] = cell(disp[x.id] ?? x.pos);
+          return <div key={x.id} style={{ gridRow: r, gridColumn: c, transform: `translate(${(k % 3 - 1) * 22}%, ${(Math.floor(k / 3) - .5) * 30 - 30}%)` }} className="pointer-events-none z-20 flex items-center justify-center transition-all duration-150">
+            <span className={`h-[46%] w-[46%] rounded-full border-2 border-white/80 shadow-[0_6px_6px_rgba(0,0,0,.6)] ${x.id === p.id ? "animate-bounce" : ""}`} style={{ background: `radial-gradient(circle at 35% 30%, #fffa, ${x.color})` }} />
           </div>; })}
       </div>
     </div>
-    <section className="shrink-0 space-y-2 rounded-t-3xl border-t border-gold/30 bg-card/80 p-3 backdrop-blur">
-      {g.phase === "over" ? <div className="text-center text-xl font-black text-gold">🏆 Wygrywa {g.players.find(x => x.id === g.winner)?.name}!</div> : <>
-        <div className="flex items-center justify-between text-sm"><span>Tura: <b style={{ color: p.color }}>{p.name}</b></span><span className="truncate text-foreground/70">📍 {here.name}{here.kind === "city" ? ` · ${here.price} € · czynsz ${g.props[p.pos] ? rentOf(g, p.pos) : here.rent[0]} €` : ""}</span></div>
-        <div className="text-xs text-foreground/60 truncate">{g.log[0]}</div>
-        <div className="grid grid-cols-3 gap-2">
-          {g.phase === "roll" ? <button type="button" disabled={spin} onClick={doRoll} className="col-span-3 rounded-xl bg-gold py-3 text-lg font-black text-background active:scale-95">🎲 Rzuć kośćmi</button> : <>
-            <button type="button" disabled={!canBuy(g)} onClick={() => setG(buy(g))} className="rounded-xl bg-primary py-3 font-bold text-primary-foreground disabled:opacity-30">Kup</button>
-            <button type="button" disabled={!canBuild(g)} onClick={() => setG(build(g))} className="rounded-xl bg-accent py-3 font-bold text-accent-foreground disabled:opacity-30">Buduj</button>
-            <button type="button" onClick={() => setG(endTurn(g))} className="rounded-xl bg-gold py-3 font-black text-background">Dalej ➜</button>
-          </>}
-        </div></>}
-      <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); setG(null); } }} className="text-foreground/60 underline">Nowa gra</button></div>
-    </section>
+    <aside className="flex w-[min(40vw,340px)] shrink-0 flex-col gap-2 border-l border-gold/20 bg-card/70 p-2 backdrop-blur">
+      <div className="grid grid-cols-2 gap-1.5">
+        {g.players.map(x => <div key={x.id} className={`min-w-0 rounded-xl border p-1.5 transition duration-300 ${x.id === p.id ? "scale-[1.03] border-gold bg-gold/15 shadow-[0_0_14px_color-mix(in_oklab,var(--color-gold)_40%,transparent)]" : "border-foreground/10"} ${x.out ? "opacity-30 grayscale" : ""}`}>
+          <div className="flex min-w-0 items-center gap-1 text-xs font-bold"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: x.color }} /><span className="truncate">{x.bot ? "🤖 " : ""}{x.name}</span></div>
+          <div key={x.money} className="text-base font-black text-gold animate-in fade-in zoom-in-95">{x.money} €</div>
+        </div>)}
+      </div>
+      {g.phase === "over" ? <div className="flex flex-1 items-center justify-center text-center text-2xl font-black text-gold animate-in zoom-in">🏆 Wygrywa {g.players.find(x => x.id === g.winner)?.name}!</div> : <>
+        <div key={p.pos + p.id} className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-background/60 animate-in fade-in slide-in-from-right-4">
+          {here.kind === "city" && <div className="h-2" style={{ background: HEX[here.color] }} />}
+          <div className="p-2">
+            <div className="flex items-center justify-between gap-2"><b className="truncate text-lg">{here.kind === "city" ? "" : `${ICON[here.kind]} `}{here.name}</b>{here.kind === "city" && <span className="shrink-0 font-black text-gold">{here.price} €</span>}</div>
+            {here.kind === "city" ? <div className="mt-1 grid grid-cols-3 gap-x-2 text-[11px] text-foreground/70">
+              {["Czynsz", "1 dom", "2 domy", "3 domy", "4 domy", "Hotel"].map((l, k) => <span key={l} className={g.props[p.pos]?.level === k ? "font-bold text-gold" : ""}>{l}: {here.rent[k]}</span>)}
+              <span className="col-span-3 mt-1">Domek: {here.house} € · {owner ? <>Właściciel: <b style={{ color: owner.color }}>{owner.name}</b> · czynsz {rentOf(g, p.pos)} €</> : "Wolne"}</span>
+            </div> : <div className="text-xs text-foreground/60">{g.log[0]}</div>}
+          </div>
+        </div>
+        <div className="text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}</div>
+        {g.phase === "roll" ? <button type="button" disabled={busy} onClick={doRoll} className="rounded-2xl bg-gold py-3 text-lg font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">🎲 Rzuć kośćmi</button>
+          : <div className="grid grid-cols-3 gap-1.5">
+            <button type="button" disabled={busy || !canBuy(g)} onClick={() => setG(buy(g))} className="rounded-2xl bg-primary py-3 font-black text-primary-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Kup</button>
+            <button type="button" disabled={busy || !canBuild(g)} onClick={() => setG(build(g))} className="rounded-2xl bg-accent py-3 font-black text-accent-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Buduj</button>
+            <button type="button" disabled={busy} onClick={() => setG(endTurn(g))} className="rounded-2xl bg-gold py-3 font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">Dalej ➜</button>
+          </div>}</>}
+      <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); setG(null); setDisp({}); } }} className="text-foreground/60 underline">Nowa gra</button></div>
+    </aside>
   </main>;
 }

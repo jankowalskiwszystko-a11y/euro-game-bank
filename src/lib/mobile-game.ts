@@ -2,14 +2,16 @@ import { FIELDS, field } from './board';
 import { PAWN_COLORS } from './bank-model';
 
 /** Digital "Mobilna gra": pure rules, no React. Fields 1..40 follow the physical board. */
-export type MPlayer = { id: string; name: string; color: string; money: number; pos: number; skip: number; out: boolean };
+export type MPlayer = { id: string; name: string; color: string; money: number; pos: number; skip: number; out: boolean; bot?: boolean };
 export type MProp = { owner: string; level: number }; // level 0-4 houses, 5 = hotel
 export type MPhase = 'roll' | 'decide' | 'over';
 export type MGame = { players: MPlayer[]; props: Record<number, MProp>; current: number; phase: MPhase; dice: [number, number]; log: string[]; winner: string | null };
 export const START_MONEY = 3000, START_PAY = 250;
 
-export function newGame(names: string[]): MGame {
-  return { players: names.map((name, i) => ({ id: `p${i}`, name, color: PAWN_COLORS[i % PAWN_COLORS.length]!, money: START_MONEY, pos: 1, skip: 0, out: false })), props: {}, current: 0, phase: 'roll', dice: [1, 1], log: ['Gra rozpoczęta!'], winner: null };
+export const BOT_NAMES = ['Bot Aleks', 'Bot Zosia', 'Bot Wiktor', 'Bot Ola', 'Bot Max'];
+export function newGame(names: string[], bots = 0): MGame {
+  const all = [...names.map(name => ({ name, bot: false })), ...BOT_NAMES.slice(0, bots).map(name => ({ name, bot: true }))].slice(0, 6);
+  return { players: all.map(({ name, bot }, i) => ({ id: `p${i}`, name, color: PAWN_COLORS[i % PAWN_COLORS.length]!, money: START_MONEY, pos: 1, skip: 0, out: false, ...(bot ? { bot: true } : {}) })), props: {}, current: 0, phase: 'roll', dice: [1, 1], log: ['Gra rozpoczęta!'], winner: null };
 }
 const cur = (g: MGame) => g.players[g.current]!;
 const say = (g: MGame, t: string) => ({ ...g, log: [t, ...g.log].slice(0, 30) });
@@ -57,4 +59,17 @@ export function endTurn(g: MGame): MGame {
   let i = g.current;
   do i = (i + 1) % g.players.length; while (g.players[i]!.out);
   return { ...g, current: i, phase: 'roll' };
+}
+
+/** Bot cash reserves: buy only keeping BOT_BUY_RESERVE, build only keeping BOT_BUILD_RESERVE. */
+export const BOT_BUY_RESERVE = 300, BOT_BUILD_RESERVE = 500;
+export const isBotTurn = (g: MGame) => g.phase !== 'over' && !!g.players[g.current]?.bot;
+/** One bot decision on its turn: roll, then buy/build if affordable with reserve, then pass. */
+export function botStep(g: MGame): MGame {
+  if (!isBotTurn(g)) return g;
+  if (g.phase === 'roll') return roll(g);
+  const p = cur(g), f = field(p.pos);
+  if (f.kind === 'city' && canBuy(g) && p.money - f.price >= BOT_BUY_RESERVE) return buy(g);
+  if (f.kind === 'city' && canBuild(g) && p.money - f.house >= BOT_BUILD_RESERVE) return build(g);
+  return endTurn(g);
 }
