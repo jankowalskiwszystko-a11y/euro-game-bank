@@ -11,17 +11,21 @@ import { playerView } from '@/hooks/use-bank-room';
 const STATE_KEY = 'biznes-bank-v1'; // the same saved game as V1/V2
 const ROW_ID = 'main';
 const PLAYER_KEY = 'euro-player-db';
+/** The live link is checked every CHECK_MS; after RETRY_AFTER_CHECKS failed checks it is rebuilt. */
+export const CHECK_MS = 3000;
+export const RETRY_AFTER_CHECKS = 3;
 type Choice = { role: 'host' | 'player' };
 type Msg = { action?: Action; playerId?: string | null; message?: string; to?: string };
 
 let client: SupabaseClient | null = null;
+function fresh() {
+  const url = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
+  const key = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] as string | undefined;
+  if (!url || !key) throw new Error('Brak ustawień bazy danych.');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
 function db() {
-  if (!client) {
-    const url = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
-    const key = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] as string | undefined;
-    if (!url || !key) throw new Error('Brak ustawień bazy danych.');
-    client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  }
+  if (!client) client = fresh();
   return client;
 }
 const normalize = (stored: any): BankState => stored && Array.isArray(stored.players) ? { players: stored.players, settings: stored.settings, turn: stored.turn ?? null, board: stored.board, roll: stored.roll ?? null, history: stored.history ?? [] } : emptyBank();
@@ -63,7 +67,9 @@ export function useBankRoomDb() {
     let stopped = false;
     setStatus('connecting'); setError('');
     let supa: SupabaseClient;
-    try { supa = db(); } catch (e) { setStatus('offline'); setError(e instanceof Error ? e.message : 'Brak bazy.'); return; }
+    // A brand-new live link per attempt: reusing the client returns the old, closing channel
+    // for the same name, which left every reconnect stuck on "connecting" forever.
+    try { supa = fresh(); } catch (e) { setStatus('offline'); setError(e instanceof Error ? e.message : 'Brak bazy.'); return; }
     const host = choice.role === 'host';
     const apply = (s: BankState) => { if (stopped) return; stateRef.current = s; setFull(s); setVersion(v => v + 1); };
     const fetchRow = async () => {
@@ -100,9 +106,18 @@ export function useBankRoomDb() {
         setStatus('online'); setError('');
         void channel.track({ host, playerId: playerRef.current });
         if (!host) { const row = await fetchRow(); if (row) apply(row); void channel.send({ type: 'broadcast', event: 'hello', payload: {} }); }
-      } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { setStatus('connecting'); }
-      else if (s === 'CLOSED') setStatus('offline');
+      } else setStatus('connecting');
     });
+    // Watchdog: phones keep reading the saved game while the live link is down,
+    // and a link that stays down is rebuilt from scratch instead of waiting forever.
+    let down = 0;
+    const watchdog = setInterval(() => {
+      if (stopped) return;
+      if (channel.state === 'joined') { down = 0; return; }
+      down += 1;
+      if (!host) void fetchRow().then(r => { if (r) apply(r); });
+      if (down >= RETRY_AFTER_CHECKS) { setError('Połączenie przerwane. Łączę ponownie…'); setRetry(r => r + 1); }
+    }, CHECK_MS);
 
     const start = async () => {
       if (!host) return;
@@ -117,7 +132,10 @@ export function useBankRoomDb() {
     };
     void start();
     reloadRef.current = () => { if (!host) void fetchRow().then(r => { if (r) apply(r); }); };
-    return () => { stopped = true; reloadRef.current = () => {}; channelRef.current = null; void supa.removeChannel(channel); setConnections([]); };
+    return () => {
+      stopped = true; clearInterval(watchdog); reloadRef.current = () => {}; channelRef.current = null; setConnections([]);
+      void supa.removeChannel(channel).catch(() => {}).finally(() => { try { supa.realtime.disconnect(); } catch { /* already closed */ } });
+    };
   }, [choice, retry, commit, save]);
 
   // Phones refresh immediately on wake / network return; tablet stays awake.
