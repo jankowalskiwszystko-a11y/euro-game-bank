@@ -71,6 +71,7 @@ export function useBankRoomDb() {
     // for the same name, which left every reconnect stuck on "connecting" forever.
     try { supa = fresh(); } catch (e) { setStatus('offline'); setError(e instanceof Error ? e.message : 'Brak bazy.'); return; }
     const host = choice.role === 'host';
+    let loaded = false; // never publish before the tablet's saved game is read
     const apply = (s: BankState) => { if (stopped) return; stateRef.current = s; setFull(s); setVersion(v => v + 1); };
     const fetchRow = async (quiet = false) => {
       const { data, error: e } = await supa.from('game_rooms').select('state').eq('id', ROW_ID).maybeSingle();
@@ -105,6 +106,8 @@ export function useBankRoomDb() {
       if (s === 'SUBSCRIBED') {
         setStatus('online'); setError('');
         void channel.track({ host, playerId: playerRef.current });
+        // The tablet came back: phones that stayed connected get the current game straight away.
+        if (host && loaded) { void channel.send({ type: 'broadcast', event: 'state', payload: { state: stateRef.current } }); void save(stateRef.current); }
         if (!host) { const row = await fetchRow(); if (row) apply(row); void channel.send({ type: 'broadcast', event: 'hello', payload: {} }); }
       } else setStatus('connecting');
     });
@@ -126,7 +129,7 @@ export function useBankRoomDb() {
       if (local) { try { s = normalize(JSON.parse(local)); } catch { s = emptyBank(); } }
       else s = (await fetchRow()) ?? emptyBank();
       if (stopped) return;
-      apply(s);
+      apply(s); loaded = true;
       localStorage.setItem(STATE_KEY, JSON.stringify(s));
       void save(s);
     };

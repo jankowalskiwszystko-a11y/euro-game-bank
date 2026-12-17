@@ -15,6 +15,8 @@ const PEER_OPTIONS: PeerOptions = { debug: 0, config: { iceServers: [
   { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
   { urls: 'stun:stun2.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
 ] } };
+/** Without a working link for this long, the whole connection is rebuilt instead of waiting forever. */
+export const STUCK_MS = 25000;
 const PING_MS = 3000;
 const DEAD_MS = 12000;
 const HOST_CLAIM_MS = 60000;
@@ -85,6 +87,8 @@ export function useBankRoomV2() {
         stateRef.current = loadState();
         setView({ code: ROOM_ID, role: 'host', playerId: null, state: stateRef.current, version: 0, settings: getSettings(stateRef.current), roll: null });
         const claimStart = Date.now();
+        let halted = false; // a second host was rejected: wait for the user instead of retrying
+        let downSince: number | null = null;
         const attach = (connection: DataConnection) => {
           const key = connection.connectionId;
           const client: Client = { connection, playerId: null, lastSeen: Date.now() };
@@ -124,7 +128,7 @@ export function useBankRoomV2() {
             if (stopped || err.type === 'peer-unavailable') return;
             if (err.type === 'unavailable-id') {
               // After a refresh the old tablet session can hold the ID for a while: keep claiming it.
-              if (Date.now() - claimStart > HOST_CLAIM_MS) { setStatus('offline'); setError('Host jest już otwarty na innym urządzeniu. Zamknij drugiego hosta i naciśnij „Połącz ponownie”.'); return; }
+              if (Date.now() - claimStart > HOST_CLAIM_MS) { halted = true; setStatus('offline'); setError('Host jest już otwarty na innym urządzeniu. Zamknij drugiego hosta i naciśnij „Połącz ponownie”.'); return; }
               setStatus('connecting'); setError('Przejmuję połączenie hosta… (po odświeżeniu strony może to potrwać do minuty)');
               later(create, 3000); return;
             }
@@ -140,6 +144,12 @@ export function useBankRoomV2() {
             if (c.connection.open) { try { c.connection.send({ type: 'ping' }); } catch { /* ignore */ } }
           }
           refreshConnections();
+          // Watchdog: a signalling link that stays down without any error is rebuilt from scratch.
+          if (peer?.open && !peer.disconnected) downSince = null;
+          else if (!halted) {
+            downSince ??= now;
+            if (now - downSince > STUCK_MS) { downSince = now; setStatus('connecting'); create(); }
+          }
         }, PING_MS);
         kickRef.current = () => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); else if (!peer || peer.destroyed) create(); };
         return;
@@ -148,6 +158,7 @@ export function useBankRoomV2() {
       // Player phone: keep one peer, rebuild only the link to the tablet.
       let conn: DataConnection | null = null;
       let lastSeen = 0;
+      let lastView = Date.now();
       let failCurrent = () => {};
       let connectTimer: ReturnType<typeof setTimeout> | undefined;
       const scheduleConnect = (ms: number) => { clearTimeout(connectTimer); connectTimer = setTimeout(() => { if (!stopped) connect(); }, ms); };
@@ -176,6 +187,7 @@ export function useBankRoomV2() {
           const data = raw as { type?: string; view?: RoomView; message?: string };
           if (data.type === 'ping') { try { c.send({ type: 'pong' }); } catch { /* ignore */ } return; }
           if (data.type === 'view' && data.view) {
+            lastView = Date.now();
             clearTimeout(slow); setStatus('online'); setError('');
             if (pendingRef.current && data.view.playerId === pendingRef.current) { pendingRef.current = null; setPending(null); }
             setView(data.view);
@@ -204,6 +216,13 @@ export function useBankRoomV2() {
       };
       createPeer();
       beat = setInterval(() => {
+        // Watchdog: no game data for a long time means some step hung silently — start over from scratch.
+        if (Date.now() - lastView > STUCK_MS && !conn?.open) {
+          lastView = Date.now(); clearTimeout(connectTimer);
+          const old = conn; conn = null; connectionRef.current = null; old?.close();
+          setStatus('connecting'); setError('Połączenie przerwane. Łączę ponownie…');
+          createPeer(); return;
+        }
         if (!conn) return;
         if (conn.open) { try { conn.send({ type: 'ping' }); } catch { /* ignore */ } }
         if (Date.now() - lastSeen > DEAD_MS) { const c = conn; failCurrent(); c.close(); }
