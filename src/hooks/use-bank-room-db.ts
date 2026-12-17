@@ -65,16 +65,16 @@ export function useBankRoomDb() {
   useEffect(() => {
     if (!choice) return;
     let stopped = false;
-    setStatus('connecting'); setError('');
+    setStatus('connecting'); // the message stays until the link is really back
     let supa: SupabaseClient;
     // A brand-new live link per attempt: reusing the client returns the old, closing channel
     // for the same name, which left every reconnect stuck on "connecting" forever.
     try { supa = fresh(); } catch (e) { setStatus('offline'); setError(e instanceof Error ? e.message : 'Brak bazy.'); return; }
     const host = choice.role === 'host';
     const apply = (s: BankState) => { if (stopped) return; stateRef.current = s; setFull(s); setVersion(v => v + 1); };
-    const fetchRow = async () => {
+    const fetchRow = async (quiet = false) => {
       const { data, error: e } = await supa.from('game_rooms').select('state').eq('id', ROW_ID).maybeSingle();
-      if (e) { setError('Nie mogę odczytać gry z bazy.'); return null; }
+      if (e) { if (!quiet) setError('Nie mogę odczytać gry z bazy.'); return null; }
       return data ? normalize(data.state) : null;
     };
 
@@ -115,7 +115,7 @@ export function useBankRoomDb() {
       if (stopped) return;
       if (channel.state === 'joined') { down = 0; return; }
       down += 1;
-      if (!host) void fetchRow().then(r => { if (r) apply(r); });
+      if (!host) void fetchRow(true).then(r => { if (r) apply(r); });
       if (down >= RETRY_AFTER_CHECKS) { setError('Połączenie przerwane. Łączę ponownie…'); setRetry(r => r + 1); }
     }, CHECK_MS);
 

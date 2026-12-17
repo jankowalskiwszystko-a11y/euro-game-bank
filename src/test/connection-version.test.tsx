@@ -5,6 +5,8 @@ import { useBankRoomV2 } from '@/hooks/use-bank-room-v2';
 import { useBankRoomDb } from '@/hooks/use-bank-room-db';
 import { Route } from '@/routes/index';
 
+// The lobby links to the mobile game; a plain anchor stands in for the router link here.
+vi.mock('@tanstack/react-router', async (original) => ({ ...(await original<typeof import('@tanstack/react-router')>()), Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a> }));
 vi.mock('@/hooks/use-bank-room', () => ({ useBankRoom: vi.fn() }));
 vi.mock('@/hooks/use-bank-room-v2', () => ({ useBankRoomV2: vi.fn() }));
 vi.mock('@/hooks/use-bank-room-db', () => ({ useBankRoomDb: vi.fn() }));

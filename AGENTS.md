@@ -18,3 +18,4 @@
 - use-bank-room-db syncs through the user's own Supabase on Vercel (VITE_SUPABASE_* env there; table public.game_rooms row 'main' + realtime broadcast/presence on channel bank-room-main), because P2P links kept dropping; the host still alone applies actions.
 - Mobile game (/mobile) rules live in src/lib/mobile-game.ts (pure, saved in localStorage 'mobile-game-v1'), separate from bank-model, so the digital game never touches the physical-board bank state.
 - Mobile game bots decide in src/lib/mobile-game.ts botStep (pure, tested); the route only schedules them with timeouts, so the later network mode can run bots on one device.
+- use-bank-room-db opens a fresh Supabase client per connection attempt and a watchdog rebuilds a link that stays down, because reusing the client returns the dead channel of the same name and reconnects hang forever.
