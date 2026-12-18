@@ -29,3 +29,29 @@ describe('mobilna gra', () => {
     expect(isBotTurn(newGame(['Ja'], 1))).toBe(false);
   });
 });
+
+
+describe('dodatkowe zasady rozgrywki', () => {
+  it('dublet daje dodatkowy rzut temu samemu graczowi', () => {
+    const g = roll(newGame(['A', 'B']), [2, 2]);
+    expect(g.extraTurn).toBe(true);
+    const next = endTurn(g);
+    expect(next.current).toBe(0);
+    expect(next.phase).toBe('roll');
+  });
+  it('trzeci dublet z rzędu wysyła do więzienia i kończy serię', () => {
+    const start = { ...newGame(['A', 'B']), doubles: 2 };
+    const g = roll(start, [3, 3]);
+    expect(g.players[0]!.pos).toBe(FIELDS.findIndex(x => x.kind === 'jail') + 1);
+    expect(g.players[0]!.skip).toBe(1);
+    expect(g.doubles).toBe(0);
+    expect(g.extraTurn).toBe(false);
+  });
+  it('karta zdarzenia jest rozliczana i opisana w dzienniku', () => {
+    const start = newGame(['A', 'B']);
+    const onCard = { ...start, players: start.players.map(p => p.id === 'p0' ? { ...p, pos: 3 } : p) };
+    const g = roll(onCard, [1, 1], () => 0);
+    expect(g.players[0]!.money).toBe(3200);
+    expect(g.log[0]).toContain('Premia za dobrą inwestycję');
+  });
+});
