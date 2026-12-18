@@ -98,38 +98,38 @@ function MobileGame() {
   const botTurn = isBotTurn(g);
   const owner = g.props[p.pos] && g.players.find(x => x.id === g.props[p.pos]!.owner);
   const busy = spin || moving || botTurn;
-  return <main className="relative flex h-dvh overflow-hidden landscape:flex-row portrait:flex-col">
+  return <main className="mobile-game-shell relative flex h-dvh overflow-hidden landscape:flex-row portrait:flex-col">
     <div className="pointer-events-none absolute inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-background/95 text-center portrait:flex">
       <div className="animate-rotate-hint text-6xl">📱</div><p className="px-8 text-lg font-bold">Obróć telefon poziomo, aby grać na szerokim ekranie</p>
     </div>
     <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center [perspective:1100px]">
-      <div className="relative grid aspect-square w-[min(96dvh,62vw)] grid-cols-11 grid-rows-11 gap-[2px] rounded-2xl bg-linear-to-br from-primary/60 to-background p-1 shadow-[0_30px_60px_#000a] [transform:rotateX(28deg)_scale(.96)] [transform-style:preserve-3d]">
-        <div className="col-start-2 col-end-11 row-start-2 row-end-11 flex flex-col items-center justify-center rounded-xl bg-[radial-gradient(circle_at_50%_40%,color-mix(in_oklab,var(--color-primary)_45%,transparent),transparent_70%)] text-center">
+      <div className="mobile-board relative grid aspect-square w-[min(96dvh,62vw)] grid-cols-11 grid-rows-11 gap-[2px] rounded-2xl p-1 [transform:rotateX(28deg)_scale(.96)] [transform-style:preserve-3d]">
+        <div className="mobile-board-center col-start-2 col-end-11 row-start-2 row-end-11 flex flex-col items-center justify-center rounded-xl text-center">
           <div className="text-[min(6dvh,4vw)] font-black tracking-wider text-gold drop-shadow-[0_3px_0_#0008]">BIZNES</div>
           <div className="text-[min(2.6dvh,1.6vw)] text-foreground/60">po Europejsku</div>
           <div className="mt-3 flex gap-3"><Die v={g.dice[0]} spin={spin} /><Die v={g.dice[1]} spin={spin} /></div>
           {flash && <div key={flash} className="mt-3 max-w-[80%] rounded-full bg-background/80 px-3 py-1 text-[min(2.4dvh,1.5vw)] font-bold shadow-lg animate-in zoom-in fade-in">{flash}</div>}
         </div>
         {FIELDS.map((f, i) => { const n = i + 1, [r, c] = cell(n), pr = g.props[n], ow = pr && g.players.find(x => x.id === pr.owner);
-          return <div key={n} style={{ gridRow: r, gridColumn: c, boxShadow: ow ? `inset 0 0 0 2px ${ow.color}, 0 4px 0 #0007` : "0 4px 0 #0007" }} className={`relative flex flex-col items-center justify-end rounded-md bg-card text-slate-900 text-[min(2.3dvh,1.4vw)] leading-none transition ${p.pos === n ? "z-10 -translate-y-1 ring-2 ring-gold" : ""}`}>
+          return <div key={n} style={{ gridRow: r, gridColumn: c, boxShadow: ow ? `inset 0 0 0 2px ${ow.color}, 0 4px 0 #0007` : "0 4px 0 #0007" }} className={`mobile-board-tile relative flex flex-col items-center justify-end rounded-md bg-card text-slate-900 text-[min(2.3dvh,1.4vw)] leading-none transition ${p.pos === n ? "mobile-board-tile-active z-10 -translate-y-1 ring-2 ring-gold" : ""}`}>
             {f.kind === "city" ? <><div className="absolute inset-x-0 top-0 h-[30%] rounded-t-md" style={{ background: HEX[f.color] }} /><span className="w-full overflow-hidden px-px text-center font-bold">{f.name.slice(0, 5)}</span><span className="text-slate-500">{f.price}</span></> : <span className="text-[min(3.4dvh,2.2vw)]">{ICON[f.kind]}</span>}
             {pr && <div className="absolute -top-2 flex gap-px">{pr.level === 5 ? <span className="h-3 w-4 rounded-t-sm bg-destructive shadow-[0_2px_0_#0008] animate-in zoom-in" /> : Array.from({ length: pr.level }, (_, k) => <span key={k} className="h-2 w-2 rounded-t-[3px] bg-accent shadow-[0_2px_0_#0008] animate-in zoom-in" />)}</div>}
           </div>; })}
         {g.players.filter(x => !x.out).map((x, k) => { const [r, c] = cell(disp[x.id] ?? x.pos);
-          return <div key={x.id} style={{ gridRow: r, gridColumn: c, transform: `translate(${(k % 3 - 1) * 22}%, ${(Math.floor(k / 3) - .5) * 30 - 30}%)` }} className="pointer-events-none z-20 flex items-center justify-center transition-all duration-150">
-            <span className={`h-[46%] w-[46%] rounded-full border-2 border-white/80 shadow-[0_6px_6px_rgba(0,0,0,.6)] ${x.id === p.id ? "animate-bounce" : ""}`} style={{ background: `radial-gradient(circle at 35% 30%, #fffa, ${x.color})` }} />
+          return <div key={x.id} style={{ gridRow: r, gridColumn: c, transform: `translate(${(k % 3 - 1) * 22}%, ${(Math.floor(k / 3) - .5) * 30 - 30}%)` }} className="mobile-pawn pointer-events-none z-20 flex items-center justify-center transition-all duration-200">
+            <span className={`mobile-pawn-core h-[46%] w-[46%] rounded-full border-2 border-white/80 shadow-[0_6px_6px_rgba(0,0,0,.6)] ${x.id === p.id ? "mobile-pawn-active" : ""}`} style={{ background: `radial-gradient(circle at 35% 30%, #fffa, ${x.color})` }} />
           </div>; })}
       </div>
     </div>
-    <aside className="flex w-[min(40vw,340px)] shrink-0 flex-col gap-2 border-l border-gold/20 bg-card/70 p-2 backdrop-blur">
+    <aside className="mobile-game-hud flex w-[min(40vw,340px)] shrink-0 flex-col gap-2 border-l border-gold/20 p-3 backdrop-blur-xl">
       <div className="grid grid-cols-2 gap-1.5">
-        {g.players.map(x => <div key={x.id} className={`min-w-0 rounded-xl border p-1.5 transition duration-300 ${x.id === p.id ? "scale-[1.03] border-gold bg-gold/15 shadow-[0_0_14px_color-mix(in_oklab,var(--color-gold)_40%,transparent)]" : "border-foreground/10"} ${x.out ? "opacity-30 grayscale" : ""}`}>
+        {g.players.map(x => <div key={x.id} className={`mobile-player-card min-w-0 rounded-xl border p-2 transition duration-300 ${x.id === p.id ? "mobile-player-card-active scale-[1.03] border-gold bg-gold/15" : "border-foreground/10"} ${x.out ? "opacity-30 grayscale" : ""}`}>
           <div className="flex min-w-0 items-center gap-1 text-xs font-bold"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: x.color }} /><span className="truncate">{x.bot ? "🤖 " : ""}{x.name}</span></div>
           <div key={x.money} className="text-base font-black text-gold animate-in fade-in zoom-in-95">{x.money} €</div>
         </div>)}
       </div>
       {g.phase === "over" ? <div className="flex flex-1 items-center justify-center text-center text-2xl font-black text-gold animate-in zoom-in">🏆 Wygrywa {g.players.find(x => x.id === g.winner)?.name}!</div> : <>
-        <div key={p.pos + p.id} className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-background/60 animate-in fade-in slide-in-from-right-4">
+        <div key={p.pos + p.id} className="mobile-property-card min-h-0 flex-1 overflow-hidden rounded-2xl border border-foreground/10 animate-in fade-in slide-in-from-right-4">
           {here.kind === "city" && <div className="h-2" style={{ background: HEX[here.color] }} />}
           <div className="p-2">
             <div className="flex items-center justify-between gap-2"><b className="truncate text-lg">{here.kind === "city" ? "" : `${ICON[here.kind]} `}{here.name}</b>{here.kind === "city" && <span className="shrink-0 font-black text-gold">{here.price} €</span>}</div>
@@ -139,14 +139,14 @@ function MobileGame() {
             </div> : <div className="text-xs text-foreground/60">{g.log[0]}</div>}
           </div>
         </div>
-        <div className="text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}{g.extraTurn && <span className="ml-2 rounded-full bg-gold/15 px-2 py-1 text-xs font-black text-gold">DUBLET · DODATKOWY RZUT</span>}</div>
-        {g.phase === "roll" ? <button type="button" disabled={busy} onClick={doRoll} className="rounded-2xl bg-gold py-3 text-lg font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">🎲 Rzuć kośćmi</button>
+        <div className="mobile-turn-status text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}{g.extraTurn && <span className="ml-2 rounded-full bg-gold/15 px-2 py-1 text-xs font-black text-gold">DUBLET · DODATKOWY RZUT</span>}</div>
+        {g.phase === "roll" ? <button type="button" disabled={busy} onClick={doRoll} className="mobile-primary-action rounded-2xl bg-gold py-3 text-lg font-black text-background transition active:translate-y-1 disabled:opacity-40">🎲 Rzuć kośćmi</button>
           : <div className="grid grid-cols-3 gap-1.5">
             <button type="button" disabled={busy || !canBuy(g)} onClick={() => setG(buy(g))} className="rounded-2xl bg-primary py-3 font-black text-primary-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Kup</button>
             <button type="button" disabled={busy || !canBuild(g)} onClick={() => setG(build(g))} className="rounded-2xl bg-accent py-3 font-black text-accent-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Buduj</button>
             <button type="button" disabled={busy} onClick={() => setG(endTurn(g))} className="rounded-2xl bg-gold py-3 font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">Dalej ➜</button>
           </div>}</>}
-      <section className="max-h-28 overflow-hidden rounded-xl border border-foreground/10 bg-background/50 p-2">
+      <section className="mobile-event-log max-h-28 overflow-hidden rounded-xl border border-foreground/10 p-2">
         <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground/50"><span>Dziennik rozgrywki</span><span>{g.log.length} zdarzeń</span></div>
         <div className="space-y-1">{g.log.slice(0, 4).map((entry, i) => <p key={i} className={`truncate text-xs ${i === 0 ? "font-bold text-gold" : "text-foreground/55"}`}>{entry}</p>)}</div>
       </section>
