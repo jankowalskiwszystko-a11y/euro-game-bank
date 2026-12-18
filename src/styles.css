@@ -349,3 +349,41 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-board, .mobile-board-center::after, .mobile-board-tile-active, .mobile-pawn-active, .mobile-primary-action::after { animation: none !important; }
 }
+
+
+/* Cinematic 3D board frame and responsive glass HUD. */
+.board3d-stage {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 0%, oklch(0.75 0.13 82 / 15%), transparent 48%),
+    radial-gradient(ellipse at 90% 100%, oklch(0.55 0.14 220 / 14%), transparent 40%),
+    linear-gradient(145deg, oklch(0.2 0.035 255), oklch(0.1 0.025 265));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), 0 24px 70px oklch(0 0 0 / 45%), 0 0 40px oklch(0.8 0.12 82 / 8%);
+}
+.board3d-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 70px oklch(0 0 0 / 22%), inset 0 1px 0 oklch(1 0 0 / 9%);
+}
+.board3d-camera-toggle, .board3d-player-chip {
+  z-index: 2;
+  border: 1px solid oklch(0.82 0.13 85 / 36%);
+  background: linear-gradient(145deg, oklch(0.19 0.035 260 / 92%), oklch(0.11 0.025 260 / 94%));
+  box-shadow: 0 8px 24px oklch(0 0 0 / 28%), inset 0 1px 0 oklch(1 0 0 / 10%);
+  backdrop-filter: blur(16px) saturate(145%);
+}
+.board3d-camera-toggle { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.board3d-camera-toggle:hover { transform: translateY(-2px); border-color: oklch(0.88 0.14 88 / 75%); box-shadow: 0 10px 28px oklch(0.8 0.13 82 / 18%); }
+.board3d-player-chip { animation: board3d-chip-enter .45s cubic-bezier(.2,.8,.2,1) both; }
+.board3d-field-card {
+  z-index: 3;
+  background: linear-gradient(145deg, oklch(0.2 0.04 260 / 97%), oklch(0.1 0.025 260 / 98%));
+  box-shadow: 0 22px 60px oklch(0 0 0 / 55%), inset 0 1px 0 oklch(1 0 0 / 10%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+@keyframes board3d-chip-enter { from { opacity: 0; transform: translateY(-8px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .board3d-player-chip { animation: none; } }
