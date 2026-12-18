@@ -146,6 +146,10 @@ function MobileGame() {
             <button type="button" disabled={busy || !canBuild(g)} onClick={() => setG(build(g))} className="rounded-2xl bg-accent py-3 font-black text-accent-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Buduj</button>
             <button type="button" disabled={busy} onClick={() => setG(endTurn(g))} className="rounded-2xl bg-gold py-3 font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">Dalej ➜</button>
           </div>}</>}
+      <section className="max-h-28 overflow-hidden rounded-xl border border-foreground/10 bg-background/50 p-2">
+        <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground/50"><span>Dziennik rozgrywki</span><span>{g.log.length} zdarzeń</span></div>
+        <div className="space-y-1">{g.log.slice(0, 4).map((entry, i) => <p key={i} className={`truncate text-xs ${i === 0 ? "font-bold text-gold" : "text-foreground/55"}`}>{entry}</p>)}</div>
+      </section>
       <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); localStorage.removeItem(LEGACY_KEY); setG(null); setDisp({}); } }} className="text-foreground/60 underline">Nowa gra</button></div>
     </aside>
   </main>;
