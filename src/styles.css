@@ -387,3 +387,62 @@
 }
 @keyframes board3d-chip-enter { from { opacity: 0; transform: translateY(-8px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .board3d-player-chip { animation: none; } }
+
+
+/* Branded lobby and tactile dice, matched to the in-game visual language. */
+.mobile-setup-shell {
+  background:
+    radial-gradient(ellipse at 18% 18%, oklch(0.78 0.13 82 / 17%), transparent 36%),
+    radial-gradient(ellipse at 82% 82%, oklch(0.58 0.14 205 / 16%), transparent 42%),
+    linear-gradient(145deg, oklch(0.16 0.025 255), oklch(0.09 0.02 265));
+}
+.mobile-setup-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid oklch(0.82 0.13 82 / 32%);
+  background: linear-gradient(145deg, oklch(0.24 0.035 255 / 94%), oklch(0.12 0.025 260 / 96%));
+  box-shadow: 0 30px 90px oklch(0 0 0 / 48%), inset 0 1px 0 oklch(1 0 0 / 10%);
+  animation: mobile-board-arrive .7s cubic-bezier(.2,.8,.2,1) both;
+}
+.mobile-setup-card::before {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  right: -120px;
+  top: -150px;
+  border-radius: 50%;
+  border: 1px solid oklch(0.82 0.13 82 / 20%);
+  box-shadow: 0 0 0 24px oklch(0.82 0.13 82 / 3%), 0 0 0 50px oklch(0.82 0.13 82 / 2%);
+  pointer-events: none;
+}
+.mobile-setup-title {
+  letter-spacing: -.055em;
+  line-height: .98;
+  text-wrap: balance;
+  text-shadow: 0 5px 28px oklch(0.8 0.13 82 / 22%);
+}
+.mobile-setup-input {
+  border: 1px solid oklch(1 0 0 / 13%);
+  color: var(--foreground);
+  background: oklch(0 0 0 / 20%);
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.mobile-setup-input:focus {
+  border-color: oklch(0.82 0.13 82 / 78%);
+  background: oklch(0 0 0 / 32%);
+  box-shadow: 0 0 0 3px oklch(0.82 0.13 82 / 13%);
+}
+.mobile-setup-option { background: oklch(1 0 0 / 4%); }
+.mobile-setup-start {
+  background: linear-gradient(115deg, oklch(0.88 0.15 88), oklch(0.73 0.14 75) 52%, oklch(0.83 0.15 88));
+  box-shadow: 0 5px 0 oklch(0.43 0.09 65), 0 12px 30px oklch(0.78 0.14 82 / 20%), inset 0 1px 0 oklch(1 0 0 / 60%);
+}
+.mobile-setup-start:not(:disabled):hover { filter: brightness(1.08); transform: translateY(-2px); }
+.mobile-die {
+  background: linear-gradient(145deg, oklch(1 0 0), oklch(0.78 0.04 85));
+  border: 1px solid oklch(0.5 0.04 80 / 55%);
+  box-shadow: inset 0 2px 3px white, inset 0 -4px 8px oklch(0 0 0 / 15%), 0 6px 0 oklch(0.28 0.025 255), 0 12px 22px oklch(0 0 0 / 42%), 0 0 20px oklch(0.82 0.13 82 / 12%);
+}
+@media (prefers-reduced-motion: reduce) { .mobile-setup-card { animation: none; } }
