@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { newGame, roll, buy, endTurn, START_PAY, botStep, isBotTurn } from '@/lib/mobile-game';
+import { FIELDS } from '@/lib/board';
 describe('mobilna gra', () => {
   it('przejście przez START daje 250 €', () => {
     let g = newGame(['A', 'B']); g = { ...g, players: g.players.map(p => p.id === 'p0' ? { ...p, pos: 38 } : p) };
@@ -49,7 +50,7 @@ describe('dodatkowe zasady rozgrywki', () => {
   });
   it('karta zdarzenia jest rozliczana i opisana w dzienniku', () => {
     const start = newGame(['A', 'B']);
-    const onCard = { ...start, players: start.players.map(p => p.id === 'p0' ? { ...p, pos: 3 } : p) };
+    const onCard = { ...start, players: start.players.map(p => p.id === 'p0' ? { ...p, pos: 2 } : p) };
     const g = roll(onCard, [1, 1], () => 0);
     expect(g.players[0]!.money).toBe(3200);
     expect(g.log[0]).toContain('Premia za dobrą inwestycję');
