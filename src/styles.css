@@ -229,3 +229,123 @@
 @keyframes rotate-hint { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
 @utility animate-dice { animation: dice-roll .35s linear infinite; }
 @utility animate-rotate-hint { animation: rotate-hint 1.8s ease-in-out infinite alternate; }
+
+
+/* Premium tabletop game UI — ambient light, tactile surfaces and purposeful motion. */
+.mobile-game-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 18% 12%, oklch(0.72 0.13 82 / 12%), transparent 34%),
+    radial-gradient(ellipse at 82% 86%, oklch(0.55 0.16 190 / 11%), transparent 38%),
+    linear-gradient(145deg, oklch(0.16 0.025 255), oklch(0.105 0.025 265) 58%, oklch(0.14 0.04 245));
+}
+.mobile-game-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .18;
+  background-image: radial-gradient(oklch(1 0 0 / 24%) .7px, transparent .7px);
+  background-size: 5px 5px;
+  mask-image: linear-gradient(to bottom, black, transparent 80%);
+}
+.mobile-board {
+  background: linear-gradient(145deg, oklch(0.8 0.13 82), oklch(0.48 0.09 70) 35%, oklch(0.19 0.03 255) 78%);
+  border: 1px solid oklch(0.94 0.12 90 / 65%);
+  box-shadow: 0 2px 0 oklch(1 0 0 / 24%) inset, 0 0 0 5px oklch(0.12 0.025 255 / 90%), 0 0 0 7px oklch(0.78 0.12 82 / 48%), 0 28px 65px oklch(0 0 0 / 68%), 0 0 55px oklch(0.78 0.12 82 / 12%);
+  animation: mobile-board-arrive .8s cubic-bezier(.2,.8,.2,1) both;
+}
+.mobile-board-center {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid oklch(0.86 0.12 85 / 24%);
+  background:
+    radial-gradient(circle at 50% 35%, oklch(0.42 0.11 155 / 70%), transparent 68%),
+    linear-gradient(145deg, oklch(0.19 0.04 165), oklch(0.11 0.025 255));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 0 45px oklch(0 0 0 / 35%);
+}
+.mobile-board-center::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background: conic-gradient(from 20deg, transparent 0 72%, oklch(0.82 0.13 85 / 8%) 82%, transparent 92%);
+  animation: mobile-ambient-spin 24s linear infinite;
+}
+.mobile-board-tile {
+  overflow: visible;
+  border: 1px solid oklch(0.25 0.025 255 / 22%);
+  background: linear-gradient(145deg, oklch(0.99 0.012 90), oklch(0.88 0.02 85));
+  box-shadow: inset 0 1px 0 white, inset 0 -3px 0 oklch(0.65 0.025 80 / 55%), 0 4px 0 oklch(0.08 0.02 255 / 90%), 0 6px 12px oklch(0 0 0 / 24%);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, filter .22s ease;
+}
+.mobile-board-tile-active {
+  z-index: 12;
+  filter: saturate(1.25) brightness(1.06);
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px oklch(0.82 0.14 85 / 62%), 0 7px 0 oklch(0.08 0.02 255 / 90%);
+  animation: mobile-tile-pulse 1.8s ease-in-out infinite;
+}
+.mobile-pawn { filter: drop-shadow(0 7px 5px oklch(0 0 0 / 55%)); will-change: transform; }
+.mobile-pawn-core {
+  position: relative;
+  display: block;
+  background-image: linear-gradient(145deg, oklch(1 0 0 / 42%), transparent 52%, oklch(0 0 0 / 24%));
+  box-shadow: inset 0 2px 4px oklch(1 0 0 / 65%), inset 0 -5px 8px oklch(0 0 0 / 35%), 0 4px 0 oklch(0 0 0 / 30%);
+}
+.mobile-pawn-active { animation: mobile-pawn-idle 1.6s ease-in-out infinite; }
+.mobile-game-hud {
+  background: linear-gradient(155deg, oklch(0.22 0.03 255 / 94%), oklch(0.13 0.025 260 / 97%));
+  border-left: 1px solid oklch(0.82 0.12 82 / 26%);
+  box-shadow: -18px 0 50px oklch(0 0 0 / 22%), inset 1px 0 0 oklch(1 0 0 / 5%);
+}
+.mobile-player-card {
+  background: linear-gradient(145deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 8%);
+}
+.mobile-player-card-active {
+  background: linear-gradient(145deg, oklch(0.8 0.12 82 / 19%), oklch(0.8 0.12 82 / 5%));
+  box-shadow: 0 0 0 1px oklch(0.8 0.12 82 / 20%), 0 0 28px oklch(0.8 0.12 82 / 13%), inset 0 1px 0 oklch(1 0 0 / 13%);
+}
+.mobile-property-card, .mobile-event-log {
+  background: linear-gradient(145deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 7%), 0 12px 30px oklch(0 0 0 / 16%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.mobile-turn-status {
+  padding: 8px 12px;
+  border: 1px solid oklch(0.8 0.12 82 / 22%);
+  border-radius: 999px;
+  background: oklch(0.8 0.12 82 / 7%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 5%);
+}
+.mobile-primary-action {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, oklch(0.88 0.15 88), oklch(0.74 0.14 75) 52%, oklch(0.83 0.15 88));
+  box-shadow: 0 5px 0 oklch(0.43 0.09 65), 0 10px 24px oklch(0.78 0.14 82 / 24%), inset 0 1px 0 oklch(1 0 0 / 60%);
+  transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+}
+.mobile-primary-action::after {
+  content: "";
+  position: absolute;
+  top: -80%;
+  left: -35%;
+  width: 25%;
+  height: 260%;
+  transform: rotate(25deg);
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 48%), transparent);
+  animation: mobile-cta-shine 4.5s ease-in-out infinite;
+}
+.mobile-primary-action:disabled::after { animation: none; }
+@keyframes mobile-board-arrive { from { opacity: 0; transform: rotateX(28deg) scale(.9) translateY(24px); } to { opacity: 1; transform: rotateX(28deg) scale(.96) translateY(0); } }
+@keyframes mobile-ambient-spin { to { transform: rotate(360deg); } }
+@keyframes mobile-tile-pulse { 0%,100% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 12px oklch(0.82 0.14 85 / 42%), 0 7px 0 oklch(0.08 0.02 255 / 90%); } 50% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 23px oklch(0.82 0.14 85 / 78%), 0 7px 0 oklch(0.08 0.02 255 / 90%); } }
+@keyframes mobile-pawn-idle { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.035); } }
+@keyframes mobile-cta-shine { 0%,72% { left: -35%; opacity: 0; } 80% { opacity: 1; } 100% { left: 130%; opacity: 0; } }
+@media (max-aspect-ratio: 1/1) {
+  .mobile-game-hud { border-left: 0; border-top: 1px solid oklch(0.82 0.12 82 / 26%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-board, .mobile-board-center::after, .mobile-board-tile-active, .mobile-pawn-active, .mobile-primary-action::after { animation: none !important; }
+}
