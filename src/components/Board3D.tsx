@@ -133,7 +133,7 @@ export default function Board3D({ state }: { state: BankState }) {
   live.forEach(p => { const n = b.pos[p.id] ?? 1; (byField[n] ??= []).push(p.id); });
   const f = picked ? field(picked) : null, prop = picked ? b.props[picked] : undefined;
   const focus = picked ?? b.landing?.field ?? (roller ? b.pos[roller] ?? 1 : null);
-  return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-2xl border-2 border-gold/50 shadow-[var(--shadow-deep)]" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 20%, #34507f, #0a1226 80%)' }}>
+  return <div className="board3d-stage relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-2xl border-2 border-gold/50 shadow-[var(--shadow-deep)]" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 20%, #34507f, #0a1226 80%)' }}>
     <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}>
       <fog attach="fog" args={['#0a1226', 30, 70]} />
       <FollowCamera focus={focus} follow={follow} />
@@ -154,9 +154,9 @@ export default function Board3D({ state }: { state: BankState }) {
       <ContactShadows position={[0, -0.5, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
       <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} />
     </Canvas>
-    <button type="button" onClick={() => setFollow(v => !v)} className="absolute right-3 top-3 rounded-full border border-gold/50 bg-eu-deep/80 px-3 py-1.5 text-xs font-black text-gold backdrop-blur">{follow ? '🎥 Kamera: akcja' : '🎥 Kamera: ręczna'}</button>
-    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
-    {f && picked && <div className="animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
+    <button type="button" onClick={() => setFollow(v => !v)} className="board3d-camera-toggle absolute right-3 top-3 rounded-full border border-gold/50 bg-eu-deep/80 px-3 py-1.5 text-xs font-black text-gold backdrop-blur">{follow ? '🎥 Kamera: akcja' : '🎥 Kamera: ręczna'}</button>
+    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="board3d-player-chip rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
+    {f && picked && <div className="board3d-field-card animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
       <p className="text-xs text-foreground/60">Pole {picked}</p>
       <p className="text-xl font-black text-gold">{f.name}</p>
       {f.kind === 'city' ? <>
