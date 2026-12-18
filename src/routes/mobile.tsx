@@ -37,7 +37,7 @@ function cell(n: number): [number, number] {
 }
 const DOTS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function Die({ v, spin }: { v: number; spin: boolean }) {
-  return <div className={`grid h-[min(9dvh,48px)] w-[min(9dvh,48px)] grid-cols-3 grid-rows-3 gap-0.5 rounded-xl bg-linear-to-br from-white to-slate-300 p-1.5 shadow-[0_6px_0_#0006,0_10px_20px_#0008] transition-transform ${spin ? "animate-dice" : ""}`}>
+  return <div className={`mobile-die grid h-[min(9dvh,48px)] w-[min(9dvh,48px)] grid-cols-3 grid-rows-3 gap-0.5 rounded-xl p-1.5 transition-transform ${spin ? "animate-dice" : ""}`}>
     {Array.from({ length: 9 }, (_, i) => <span key={i} className={`rounded-full ${DOTS[v]?.includes(i) ? "bg-slate-900" : ""}`} />)}
   </div>;
 }
@@ -75,19 +75,19 @@ function MobileGame() {
   if (!g) {
     const others_ = others.split(",").map(s => s.trim()).filter(Boolean);
     const total = (me.trim() ? 1 : 0) + others_.length + bots;
-    return <main className="flex h-dvh items-center justify-center overflow-hidden p-4">
-      <div className="grid w-full max-w-3xl gap-4 rounded-3xl border border-gold/30 bg-card/70 p-5 shadow-2xl backdrop-blur landscape:grid-cols-2">
+    return <main className="mobile-setup-shell flex h-dvh items-center justify-center overflow-hidden p-4">
+      <div className="mobile-setup-card grid w-full max-w-3xl gap-4 rounded-3xl p-5 backdrop-blur-xl landscape:grid-cols-2">
         <div className="flex flex-col justify-center gap-2">
-          <h1 className="text-4xl font-black text-gold animate-in fade-in slide-in-from-left">Mobilna gra</h1>
+          <h1 className="mobile-setup-title text-4xl font-black text-gold animate-in fade-in slide-in-from-left">Biznes po Europejsku</h1>
           <p className="text-sm text-foreground/70">Graj z botami lub ze znajomymi na jednym telefonie. Obróć telefon poziomo 🔄</p>
           <Link to="/" className="text-sm text-foreground/60 underline">← Bank</Link>
         </div>
         <div className="space-y-3">
-          <label className="block text-xs font-bold text-foreground/70">Twoje imię<input value={me} onChange={e => setMe(e.target.value)} className="mt-1 w-full rounded-xl border border-foreground/20 bg-foreground/5 p-2.5 text-base" /></label>
-          <label className="block text-xs font-bold text-foreground/70">Inni gracze (po przecinku, opcjonalnie)<input value={others} onChange={e => setOthers(e.target.value)} placeholder="np. Kasia" className="mt-1 w-full rounded-xl border border-foreground/20 bg-foreground/5 p-2.5 text-base" /></label>
+          <label className="block text-xs font-bold text-foreground/70">Twoje imię<input value={me} onChange={e => setMe(e.target.value)} className="mobile-setup-input mt-1 w-full rounded-xl p-2.5 text-base" /></label>
+          <label className="block text-xs font-bold text-foreground/70">Inni gracze (po przecinku, opcjonalnie)<input value={others} onChange={e => setOthers(e.target.value)} placeholder="np. Kasia" className="mobile-setup-input mt-1 w-full rounded-xl p-2.5 text-base" /></label>
           <div><div className="text-xs font-bold text-foreground/70">Boty</div>
-            <div className="mt-1 grid grid-cols-4 gap-2">{[0, 1, 2, 3].map(n => <button key={n} type="button" aria-pressed={bots === n} onClick={() => setBots(n)} className={`rounded-xl border py-2 font-black transition active:scale-95 ${bots === n ? "border-gold bg-gold text-background" : "border-foreground/20"}`}>{n === 0 ? "0" : `🤖 ${n}`}</button>)}</div></div>
-          <button type="button" disabled={total < 2 || total > 6} onClick={() => setG(newGame([...(me.trim() ? [me.trim()] : []), ...others_], bots))} className="w-full rounded-xl bg-gold py-3 text-lg font-black text-background shadow-[0_5px_0_#0005] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Zagraj ({total} graczy)</button>
+            <div className="mt-1 grid grid-cols-4 gap-2">{[0, 1, 2, 3].map(n => <button key={n} type="button" aria-pressed={bots === n} onClick={() => setBots(n)} className={`mobile-setup-option rounded-xl border py-2 font-black transition active:scale-95 ${bots === n ? "border-gold bg-gold text-background" : "border-foreground/20"}`}>{n === 0 ? "0" : `🤖 ${n}`}</button>)}</div></div>
+          <button type="button" disabled={total < 2 || total > 6} onClick={() => setG(newGame([...(me.trim() ? [me.trim()] : []), ...others_], bots))} className="mobile-setup-start w-full rounded-xl bg-gold py-3 text-lg font-black text-background transition active:translate-y-1 disabled:opacity-30">Zagraj ({total} graczy)</button>
         </div>
       </div>
     </main>;
