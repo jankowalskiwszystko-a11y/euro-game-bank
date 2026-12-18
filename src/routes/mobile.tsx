@@ -16,7 +16,17 @@ export const Route = createFileRoute("/mobile")({
 
 const HEX: Record<string, string> = { "żółty": "#f2c94c", czerwony: "#e2574c", zielony: "#4cbf7a", niebieski: "#4f8ff0", fioletowy: "#9b6ae0", szary: "#9aa3ad", "pomarańczowy": "#f2994a", granatowy: "#2d4a9c", ciemnozielony: "#1f7a52", "różowy": "#ec6fa8" };
 const ICON: Record<string, string> = { start: "🏁", chanceRed: "❓", chanceBlue: "❔", special: "⭐", hospital: "🏥", tax: "💸", lottery: "🎰", jail: "🚔", subsidy: "💶" };
-const KEY = "mobile-game-v1";
+const KEY = "mobile-game-v2";
+const LEGACY_KEY = "mobile-game-v1";
+function loadSavedGame(): MGame | null {
+  try {
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as MGame;
+    if (!value || !Array.isArray(value.players) || !value.players.length || !value.props || !['roll', 'decide', 'over'].includes(value.phase)) return null;
+    return { ...value, extraTurn: value.extraTurn ?? false, doubles: value.doubles ?? 0 };
+  } catch { return null; }
+}
 /** Field n (1..40) -> 11x11 grid cell, START bottom-right, clockwise like the board. */
 function cell(n: number): [number, number] {
   const i = n - 1;
@@ -40,8 +50,8 @@ function MobileGame() {
   const [spin, setSpin] = useState(false);
   const [disp, setDisp] = useState<Record<string, number>>({});
   const [flash, setFlash] = useState<string | null>(null);
-  useEffect(() => { const s = localStorage.getItem(KEY); if (s) setG(JSON.parse(s) as MGame); }, []);
-  useEffect(() => { if (g) localStorage.setItem(KEY, JSON.stringify(g)); }, [g]);
+  useEffect(() => { setG(loadSavedGame()); }, []);
+  useEffect(() => { if (g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { setFlash("Brak miejsca na zapis gry w pamięci urządzenia."); } } }, [g]);
   // Pawns hop field by field towards their real position.
   useEffect(() => {
     if (!g) return;
@@ -129,14 +139,14 @@ function MobileGame() {
             </div> : <div className="text-xs text-foreground/60">{g.log[0]}</div>}
           </div>
         </div>
-        <div className="text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}</div>
+        <div className="text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}{g.extraTurn && <span className="ml-2 rounded-full bg-gold/15 px-2 py-1 text-xs font-black text-gold">DUBLET · DODATKOWY RZUT</span>}</div>
         {g.phase === "roll" ? <button type="button" disabled={busy} onClick={doRoll} className="rounded-2xl bg-gold py-3 text-lg font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">🎲 Rzuć kośćmi</button>
           : <div className="grid grid-cols-3 gap-1.5">
             <button type="button" disabled={busy || !canBuy(g)} onClick={() => setG(buy(g))} className="rounded-2xl bg-primary py-3 font-black text-primary-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Kup</button>
             <button type="button" disabled={busy || !canBuild(g)} onClick={() => setG(build(g))} className="rounded-2xl bg-accent py-3 font-black text-accent-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Buduj</button>
             <button type="button" disabled={busy} onClick={() => setG(endTurn(g))} className="rounded-2xl bg-gold py-3 font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">Dalej ➜</button>
           </div>}</>}
-      <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); setG(null); setDisp({}); } }} className="text-foreground/60 underline">Nowa gra</button></div>
+      <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); localStorage.removeItem(LEGACY_KEY); setG(null); setDisp({}); } }} className="text-foreground/60 underline">Nowa gra</button></div>
     </aside>
   </main>;
 }
