@@ -27,6 +27,58 @@ function BoardSlab({ onPick }: { onPick: (n: number) => void }) {
   </group>;
 }
 
+/** Premium miniature buildings with a short scale-in animation when constructed. */
+function BuildingModel({ hotel = false }: { hotel?: boolean }) {
+  const reveal = useRef<THREE.Group>(null);
+  const progress = useRef(0);
+  useFrame((_, delta) => {
+    if (!reveal.current) return;
+    progress.current = Math.min(1, progress.current + delta * 3.4);
+    const eased = 1 - Math.pow(1 - progress.current, 3);
+    reveal.current.scale.setScalar(eased);
+    reveal.current.position.y = (1 - eased) * -0.18;
+  });
+  return <group ref={reveal}>
+    {hotel ? <>
+      <RoundedBox args={[0.58, 0.43, 0.34]} radius={0.055} position={[0, 0.25, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#a92332" roughness={0.32} metalness={0.12} />
+      </RoundedBox>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <coneGeometry args={[0.38, 0.2, 4]} />
+        <meshStandardMaterial color="#e4b85c" metalness={0.55} roughness={0.28} />
+      </mesh>
+      {[-0.17, 0.17].map(x => <mesh key={x} position={[x, 0.27, 0.176]}>
+        <planeGeometry args={[0.105, 0.14]} />
+        <meshStandardMaterial color="#b9e8ff" emissive="#4c9fca" emissiveIntensity={0.55} metalness={0.25} />
+      </mesh>)}
+      <mesh position={[0, 0.13, 0.178]}>
+        <planeGeometry args={[0.12, 0.2]} />
+        <meshStandardMaterial color="#4b2630" roughness={0.7} />
+      </mesh>
+    </> : <>
+      <RoundedBox args={[0.34, 0.23, 0.3]} radius={0.035} position={[0, 0.12, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#f0d7a1" roughness={0.72} />
+      </RoundedBox>
+      <mesh position={[0, 0.3, 0]} rotation-y={Math.PI / 4} castShadow>
+        <coneGeometry args={[0.27, 0.22, 4]} />
+        <meshStandardMaterial color="#287b50" roughness={0.58} />
+      </mesh>
+      <mesh position={[0, 0.105, 0.153]}>
+        <planeGeometry args={[0.085, 0.12]} />
+        <meshStandardMaterial color="#6d4933" roughness={0.8} />
+      </mesh>
+      {[-0.105, 0.105].map(x => <mesh key={x} position={[x, 0.15, 0.153]}>
+        <planeGeometry args={[0.065, 0.065]} />
+        <meshStandardMaterial color="#9bd8e8" emissive="#438da7" emissiveIntensity={0.35} />
+      </mesh>)}
+    </>}
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}>
+      <cylinderGeometry args={[hotel ? 0.39 : 0.25, hotel ? 0.39 : 0.25, 0.035, 32]} />
+      <meshStandardMaterial color="#d7ad58" metalness={0.65} roughness={0.3} />
+    </mesh>
+  </group>;
+}
+
 function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string) => string }) {
   const b = getBoard(state);
   return <group>{Object.entries(b.props).map(([k, p]) => {
@@ -37,11 +89,12 @@ function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string)
     return <group key={k}>
       {/* owner strip on the outer edge */}
       <mesh position={[fx, 0.02, fz]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.9, 0.04, 0.16]} /><meshStandardMaterial color={colorOf(p.owner)} emissive={colorOf(p.owner)} emissiveIntensity={mono ? 0.6 : 0.2} /></mesh>
-      {p.hotel ? <mesh castShadow position={[flag[0], 0.17, flag[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.6, 0.34, 0.24]} /><meshStandardMaterial color="#c0262d" roughness={0.4} /></mesh>
-        : Array.from({ length: p.houses }, (_, i) => { const s = innerSpot(n, i, p.houses); return <group key={i} position={[s[0], 0, s[1]]}>
-          <mesh castShadow position={[0, 0.08, 0]}><boxGeometry args={[0.17, 0.16, 0.17]} /><meshStandardMaterial color="#2f9e4f" roughness={0.45} /></mesh>
-          <mesh castShadow position={[0, 0.2, 0]} rotation-y={Math.PI / 4}><coneGeometry args={[0.15, 0.12, 4]} /><meshStandardMaterial color="#1f7a3a" /></mesh>
-        </group>; })}
+      {p.hotel
+        ? <group position={[flag[0], 0, flag[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><BuildingModel hotel /></group>
+        : Array.from({ length: p.houses }, (_, i) => {
+          const s = innerSpot(n, i, p.houses);
+          return <group key={i} position={[s[0], 0, s[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><BuildingModel /></group>;
+        })}
       {b.specials[n] && <Spinner position={[t.x, 0.75, t.z]}><mesh><octahedronGeometry args={[0.16]} /><meshStandardMaterial color="#ffcc33" emissive="#ffaa00" emissiveIntensity={0.8} metalness={0.8} roughness={0.2} /></mesh></Spinner>}
     </group>;
   })}</group>;
