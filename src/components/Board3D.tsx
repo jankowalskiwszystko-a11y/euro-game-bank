@@ -161,6 +161,27 @@ function FollowCamera({ focus, follow }: { focus: number | null; follow: boolean
   return null;
 }
 
+function LandingMarker({ at }: { at: number }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    const pulse = (Math.sin(clock.elapsedTime * 4.2) + 1) / 2;
+    if (ring.current) ring.current.scale.setScalar(0.88 + pulse * 0.22);
+    if (glow.current) glow.current.opacity = 0.18 + pulse * 0.2;
+  });
+  const t = tileOf(at);
+  return <group position={[t.x, 0.025, t.z]}>
+    <mesh ref={ring} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[0.32, 0.46, 48]} />
+      <meshBasicMaterial color="#ffe08a" transparent opacity={0.85} />
+    </mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, -0.008, 0]}>
+      <circleGeometry args={[0.29, 48]} />
+      <meshBasicMaterial ref={glow} color="#ffca55" transparent opacity={0.28} depthWrite={false} />
+    </mesh>
+  </group>;
+}
+
 function Sparkles({ at }: { at: number }) {
   const ref = useRef<THREE.Points>(null);
   const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const p = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) { p[i * 3] = (Math.random() - 0.5) * 1.2; p[i * 3 + 1] = Math.random() * 1.5; p[i * 3 + 2] = (Math.random() - 0.5) * 1.2; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return g; }, []);
@@ -202,7 +223,7 @@ export default function Board3D({ state }: { state: BankState }) {
       <BoardSlab onPick={setPicked} />
       <Buildings state={state} colorOf={colorOf} />
       {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n] ?? []; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
-      {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 === 0 ? t.d : t.w, t.side % 2 === 0 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
+      {b.landing && <LandingMarker at={b.landing.field} />}
       {b.landing && <Sparkles key={b.landing.field} at={b.landing.field} />}
       <ContactShadows position={[0, -0.5, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
       <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} />
