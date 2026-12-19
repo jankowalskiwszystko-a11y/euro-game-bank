@@ -98,59 +98,62 @@ function MobileGame() {
   const botTurn = isBotTurn(g);
   const owner = g.props[p.pos] && g.players.find(x => x.id === g.props[p.pos]!.owner);
   const busy = spin || moving || botTurn;
-  return <main className="mobile-game-shell relative flex h-dvh overflow-hidden landscape:flex-row portrait:flex-col">
-    <div className="pointer-events-none absolute inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-background/95 text-center portrait:flex">
-      <div className="animate-rotate-hint text-6xl">📱</div><p className="px-8 text-lg font-bold">Obróć telefon poziomo, aby grać na szerokim ekranie</p>
+  return <main className="egb-game relative flex h-dvh overflow-hidden">
+    <div className="egb-topbar">
+      <Link to="/" className="egb-brand"><span className="egb-brand-mark">€</span><span><b>EURO</b><small>BUSINESS LEAGUE</small></span></Link>
+      <div className="egb-match-meta"><span className="egb-live-dot"/> ROZGRYWKA NA ŻYWO <i>•</i> RUNDA {g.log.length}</div>
+      <button type="button" className="egb-icon-button" title="Nowa gra" onClick={() => { if (confirm("Zacząć nową grę?")) { localStorage.removeItem(KEY); localStorage.removeItem(LEGACY_KEY); setG(null); setDisp({}); } }}>↻</button>
     </div>
-    <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center [perspective:1100px]">
-      <div className="mobile-board relative grid aspect-square w-[min(96dvh,62vw)] grid-cols-11 grid-rows-11 gap-[2px] rounded-2xl p-1 [transform:rotateX(28deg)_scale(.96)] [transform-style:preserve-3d]">
-        <div className="mobile-board-center col-start-2 col-end-11 row-start-2 row-end-11 flex flex-col items-center justify-center rounded-xl text-center">
-          <div className="text-[min(6dvh,4vw)] font-black tracking-wider text-gold drop-shadow-[0_3px_0_#0008]">BIZNES</div>
-          <div className="text-[min(2.6dvh,1.6vw)] text-foreground/60">po Europejsku</div>
-          <div className="mt-3 flex gap-3"><Die v={g.dice[0]} spin={spin} /><Die v={g.dice[1]} spin={spin} /></div>
-          {flash && <div key={flash} className="mt-3 max-w-[80%] rounded-full bg-background/80 px-3 py-1 text-[min(2.4dvh,1.5vw)] font-bold shadow-lg animate-in zoom-in fade-in">{flash}</div>}
-        </div>
-        {FIELDS.map((f, i) => { const n = i + 1, [r, c] = cell(n), pr = g.props[n], ow = pr && g.players.find(x => x.id === pr.owner);
-          return <div key={n} style={{ gridRow: r, gridColumn: c, boxShadow: ow ? `inset 0 0 0 2px ${ow.color}, 0 4px 0 #0007` : "0 4px 0 #0007" }} className={`mobile-board-tile relative flex flex-col items-center justify-end rounded-md bg-card text-slate-900 text-[min(2.3dvh,1.4vw)] leading-none transition ${p.pos === n ? "mobile-board-tile-active z-10 -translate-y-1 ring-2 ring-gold" : ""}`}>
-            {f.kind === "city" ? <><div className="absolute inset-x-0 top-0 h-[30%] rounded-t-md" style={{ background: HEX[f.color] }} /><span className="w-full overflow-hidden px-px text-center font-bold">{f.name.slice(0, 5)}</span><span className="text-slate-500">{f.price}</span></> : <span className="text-[min(3.4dvh,2.2vw)]">{ICON[f.kind]}</span>}
-            {pr && <div className="absolute -top-2 flex gap-px">{pr.level === 5 ? <span className="h-3 w-4 rounded-t-sm bg-destructive shadow-[0_2px_0_#0008] animate-in zoom-in" /> : Array.from({ length: pr.level }, (_, k) => <span key={k} className="h-2 w-2 rounded-t-[3px] bg-accent shadow-[0_2px_0_#0008] animate-in zoom-in" />)}</div>}
-          </div>; })}
-        {g.players.filter(x => !x.out).map((x, k) => { const [r, c] = cell(disp[x.id] ?? x.pos);
-          return <div key={x.id} style={{ gridRow: r, gridColumn: c, transform: `translate(${(k % 3 - 1) * 22}%, ${(Math.floor(k / 3) - .5) * 30 - 30}%)` }} className="mobile-pawn pointer-events-none z-20 flex items-center justify-center transition-all duration-200">
-            <span className={`mobile-pawn-core h-[46%] w-[46%] rounded-full border-2 border-white/80 shadow-[0_6px_6px_rgba(0,0,0,.6)] ${x.id === p.id ? "mobile-pawn-active" : ""}`} style={{ background: `radial-gradient(circle at 35% 30%, #fffa, ${x.color})` }} />
-          </div>; })}
-      </div>
-    </div>
-    <aside className="mobile-game-hud flex w-[min(40vw,340px)] shrink-0 flex-col gap-2 border-l border-gold/20 p-3 backdrop-blur-xl">
-      <div className="grid grid-cols-2 gap-1.5">
-        {g.players.map(x => <div key={x.id} className={`mobile-player-card min-w-0 rounded-xl border p-2 transition duration-300 ${x.id === p.id ? "mobile-player-card-active scale-[1.03] border-gold bg-gold/15" : "border-foreground/10"} ${x.out ? "opacity-30 grayscale" : ""}`}>
-          <div className="flex min-w-0 items-center gap-1 text-xs font-bold"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: x.color }} /><span className="truncate">{x.bot ? "🤖 " : ""}{x.name}</span></div>
-          <div key={x.money} className="text-base font-black text-gold animate-in fade-in zoom-in-95">{x.money} €</div>
-        </div>)}
-      </div>
-      {g.phase === "over" ? <div className="flex flex-1 items-center justify-center text-center text-2xl font-black text-gold animate-in zoom-in">🏆 Wygrywa {g.players.find(x => x.id === g.winner)?.name}!</div> : <>
-        <div key={p.pos + p.id} className="mobile-property-card min-h-0 flex-1 overflow-hidden rounded-2xl border border-foreground/10 animate-in fade-in slide-in-from-right-4">
-          {here.kind === "city" && <div className="h-2" style={{ background: HEX[here.color] }} />}
-          <div className="p-2">
-            <div className="flex items-center justify-between gap-2"><b className="truncate text-lg">{here.kind === "city" ? "" : `${ICON[here.kind]} `}{here.name}</b>{here.kind === "city" && <span className="shrink-0 font-black text-gold">{here.price} €</span>}</div>
-            {here.kind === "city" ? <div className="mt-1 grid grid-cols-3 gap-x-2 text-[11px] text-foreground/70">
-              {["Czynsz", "1 dom", "2 domy", "3 domy", "4 domy", "Hotel"].map((l, k) => <span key={l} className={g.props[p.pos]?.level === k ? "font-bold text-gold" : ""}>{l}: {here.rent[k]}</span>)}
-              <span className="col-span-3 mt-1">Domek: {here.house} € · {owner ? <>Właściciel: <b style={{ color: owner.color }}>{owner.name}</b> · czynsz {rentOf(g, p.pos)} €</> : "Wolne"}</span>
-            </div> : <div className="text-xs text-foreground/60">{g.log[0]}</div>}
+    <div className="egb-layout">
+      <section className="egb-table-area">
+        <div className="egb-table-glow"/>
+        <div className="egb-board-wrap">
+          <div className="egb-board">
+            <div className="egb-board-center">
+              <div className="egb-center-kicker">EUROPEAN PROPERTY TRADING</div>
+              <div className="egb-center-title">BIZNES<br/><em>po Europejsku</em></div>
+              <div className="egb-center-rule"/>
+              <div className="egb-center-dice"><Die v={g.dice[0]} spin={spin}/><Die v={g.dice[1]} spin={spin}/></div>
+              <div className="egb-center-status">{g.phase === "over" ? "ROZGRYWKA ZAKOŃCZONA" : botTurn ? "PRZECIWNIK ANALIZUJE RYNEK…" : g.phase === "roll" ? "TWÓJ RUCH · RZUĆ KOŚĆMI" : "DECYZJA INWESTYCYJNA"}</div>
+              {flash && <div key={flash} className="egb-toast">{flash}</div>}
+            </div>
+            {FIELDS.map((f, i) => { const n=i+1,[r,c]=cell(n),pr=g.props[n],ow=pr&&g.players.find(x=>x.id===pr.owner),at=g.players.filter(x=>!x.out&&(disp[x.id]??x.pos)===n);
+              const special=f.kind!=="city";
+              return <div key={n} style={{gridRow:r,gridColumn:c,"--tile-accent":f.kind==="city"?(HEX[f.color]??"#d4aa58"):"#d0a958"} as React.CSSProperties} className={`egb-tile ${special?"egb-tile-special":"egb-tile-city"} ${p.pos===n?"egb-tile-active":""}`}>
+                <div className="egb-tile-band"/>
+                <div className="egb-tile-number">{String(n).padStart(2,"0")}</div>
+                {special ? <div className="egb-tile-icon">{ICON[f.kind]??"✦"}</div> : <div className="egb-tile-cityname">{f.name}</div>}
+                {f.kind==="city" && <div className="egb-tile-price">{f.price} €</div>}
+                {pr && <div className="egb-tile-owner" style={{background:ow?.color??"#fff"}}/>}
+                {pr && <div className="egb-tile-buildings">{pr.level===5?"▰":pr.level>0?"▪".repeat(pr.level):""}</div>}
+                {at.length>0 && <div className="egb-tile-pawns">{at.map(x=><span key={x.id} style={{background:x.color}} title={x.name}>{x.bot?"◆":"●"}</span>)}</div>}
+              </div>;
+            })}
           </div>
         </div>
-        <div className="mobile-turn-status text-center text-sm">Tura: <b style={{ color: p.color }}>{botTurn ? "🤖 " : ""}{p.name}</b>{botTurn && <span className="ml-1 animate-pulse text-foreground/60">myśli…</span>}{g.extraTurn && <span className="ml-2 rounded-full bg-gold/15 px-2 py-1 text-xs font-black text-gold">DUBLET · DODATKOWY RZUT</span>}</div>
-        {g.phase === "roll" ? <button type="button" disabled={busy} onClick={doRoll} className="mobile-primary-action rounded-2xl bg-gold py-3 text-lg font-black text-background transition active:translate-y-1 disabled:opacity-40">🎲 Rzuć kośćmi</button>
-          : <div className="grid grid-cols-3 gap-1.5">
-            <button type="button" disabled={busy || !canBuy(g)} onClick={() => setG(buy(g))} className="rounded-2xl bg-primary py-3 font-black text-primary-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Kup</button>
-            <button type="button" disabled={busy || !canBuild(g)} onClick={() => setG(build(g))} className="rounded-2xl bg-accent py-3 font-black text-accent-foreground shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-30">Buduj</button>
-            <button type="button" disabled={busy} onClick={() => setG(endTurn(g))} className="rounded-2xl bg-gold py-3 font-black text-background shadow-[0_5px_0_#0006] transition active:translate-y-1 active:shadow-none disabled:opacity-40">Dalej ➜</button>
-          </div>}</>}
-      <section className="mobile-event-log max-h-28 overflow-hidden rounded-xl border border-foreground/10 p-2">
-        <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground/50"><span>Dziennik rozgrywki</span><span>{g.log.length} zdarzeń</span></div>
-        <div className="space-y-1">{g.log.slice(0, 4).map((entry, i) => <p key={i} className={`truncate text-xs ${i === 0 ? "font-bold text-gold" : "text-foreground/55"}`}>{entry}</p>)}</div>
+        <div className="egb-table-caption"><span>✦</span> ZARZĄDZAJ IMPERIUM. PRZEJMIJ EUROPĘ. <span>✦</span></div>
       </section>
-      <div className="flex justify-between text-xs"><Link to="/" className="text-foreground/60 underline">← Bank</Link><button type="button" onClick={() => { if (confirm("Nowa gra?")) { localStorage.removeItem(KEY); localStorage.removeItem(LEGACY_KEY); setG(null); setDisp({}); } }} className="text-foreground/60 underline">Nowa gra</button></div>
-    </aside>
+      <aside className="egb-sidebar">
+        <div className="egb-sidebar-head"><div><span className="egb-eyebrow">PRIVATE CAPITAL</span><h2>Centrum dowodzenia</h2></div><span className="egb-round-pill">TURA {g.players.filter(x=>!x.out).length}</span></div>
+        <div className="egb-player-grid">{g.players.map((x,i)=><div key={x.id} className={`egb-player ${x.id===p.id?"is-current":""} ${x.out?"is-out":""}`}>
+          <div className="egb-player-top"><span className="egb-player-avatar" style={{"--player-color":x.color} as React.CSSProperties}>{x.bot?"♟":"♙"}</span><span className="egb-player-name">{x.bot?"BOT · ":""}{x.name}</span>{x.id===p.id&&<b className="egb-you">AKTYWNY</b>}</div>
+          <strong>{x.money.toLocaleString("pl-PL")} <small>€</small></strong>
+          <div className="egb-player-foot"><span>{Object.values(g.props).filter(pr=>pr.owner===x.id).length} nieruchomości</span><span>#{i+1}</span></div>
+        </div>)}</div>
+        <div className="egb-turn-card"><div className="egb-turn-label"><span className="egb-live-dot"/>{botTurn?"RUCH KOMPUTERA":"TWOJA KOLEJ"}</div><div className="egb-turn-player"><span style={{background:p.color}}/>{p.name}</div>{g.extraTurn&&<div className="egb-bonus">✦ DUBLET · DODATKOWY RZUT</div>}</div>
+        {g.phase==="over" ? <div className="egb-winner">🏆 <span>ZWYCIĘZCA</span><b>{g.players.find(x=>x.id===g.winner)?.name}</b></div> : <div className="egb-action-card">
+          <div className="egb-action-heading"><span>NASTĘPNY RUCH</span><span>01 / 03</span></div>
+          {g.phase==="roll" ? <><div className="egb-action-title">Rzuć kośćmi</div><p>Los zdecyduje, gdzie dziś poprowadzisz swoje inwestycje.</p><button type="button" disabled={busy} onClick={doRoll} className="egb-main-button"><span>⚄</span> RZUĆ KOŚĆMI <i>→</i></button></> :
+          <><div className="egb-action-title">{here.name}</div><p>{here.kind==="city"?owner?owner.id===p.id?"Twoja nieruchomość. Rozwijaj ją i zwiększaj przychody.":`Należy do ${owner.name}. Czynsz: ${rentOf(g,p.pos)} €.`:`Dostępna do kupienia za ${here.price} €.`:g.log[0]}</p><div className="egb-action-buttons">
+            <button type="button" disabled={busy||!canBuy(g)} onClick={()=>setG(buy(g))}>＋ KUP</button>
+            <button type="button" disabled={busy||!canBuild(g)} onClick={()=>setG(build(g))}>⌂ BUDUJ</button>
+            <button type="button" disabled={busy} onClick={()=>setG(endTurn(g))}>DALEJ →</button>
+          </div></>}
+        </div>}
+        <div className="egb-property-card"><div className="egb-card-top"><span>AKTUALNA LOKALIZACJA</span><span>#{p.pos.toString().padStart(2,"0")}</span></div><b>{here.name}</b>{here.kind==="city"?<div className="egb-rent-row"><span>Zakup <strong>{here.price} €</strong></span><span>Czynsz <strong>{here.rent[g.props[p.pos]?.level??0]} €</strong></span><span>Budowa <strong>{here.house} €</strong></span></div>:<p>{g.log[0]}</p>}</div>
+        <div className="egb-log"><div className="egb-log-head"><span>HISTORIA RYNKU</span><span>{g.log.length} WPISÓW</span></div>{g.log.slice(0,3).map((entry,i)=><p key={i} className={i===0?"is-new":""}>{entry}</p>)}</div>
+        <div className="egb-footer"><Link to="/">← BANK</Link><span>EURO GAME BANK · 2026</span></div>
+      </aside>
+    </div>
   </main>;
 }
