@@ -5,7 +5,7 @@ import { PAWN_COLORS } from './bank-model';
 export type MPlayer = { id: string; name: string; color: string; money: number; pos: number; skip: number; out: boolean; bot?: boolean };
 export type MProp = { owner: string; level: number }; // level 0-4 houses, 5 = hotel
 export type MPhase = 'roll' | 'decide' | 'over';
-export type MGame = { players: MPlayer[]; props: Record<number, MProp>; current: number; phase: MPhase; dice: [number, number]; log: string[]; winner: string | null };
+export type MGame = { players: MPlayer[]; props: Record<number, MProp>; current: number; phase: MPhase; dice: [number, number]; log: string[]; winner: string | null; extraTurn?: boolean; doubles?: number };
 export const START_MONEY = 3000, START_PAY = 250;
 
 export const BOT_NAMES = ['Bot Aleks', 'Bot Zosia', 'Bot Wiktor', 'Bot Ola', 'Bot Max'];
@@ -14,6 +14,17 @@ export function newGame(names: string[], bots = 0): MGame {
   return { players: all.map(({ name, bot }, i) => ({ id: `p${i}`, name, color: PAWN_COLORS[i % PAWN_COLORS.length]!, money: START_MONEY, pos: 1, skip: 0, out: false, ...(bot ? { bot: true } : {}) })), props: {}, current: 0, phase: 'roll', dice: [1, 1], log: ['Gra rozpoczęta!'], winner: null };
 }
 const cur = (g: MGame) => g.players[g.current]!;
+
+const CARD_EVENTS = [
+  { title: 'Premia za dobrą inwestycję', amount: 200, note: 'Bank wypłaca dywidendę.' },
+  { title: 'Awaria samochodu', amount: -150, note: 'Płacisz za naprawę.' },
+  { title: 'Zwrot podatku', amount: 100, note: 'Urząd oddaje nadpłatę.' },
+  { title: 'Niezapłacony rachunek', amount: -100, note: 'Ureguluj zaległość.' },
+  { title: 'Wygrana w konkursie', amount: 250, note: 'Szczęście dziś dopisuje!' },
+  { title: 'Mandat', amount: -200, note: 'Następnym razem patrz na znaki.' },
+  { title: 'Prezent od rodziny', amount: 150, note: 'Miła niespodzianka.' },
+  { title: 'Naprawa dachu', amount: -50, note: 'Koszt drobnego remontu.' },
+] as const;
 const say = (g: MGame, t: string) => ({ ...g, log: [t, ...g.log].slice(0, 30) });
 const pay = (g: MGame, id: string, amount: number): MGame => ({ ...g, players: g.players.map(p => p.id === id ? { ...p, money: p.money + amount } : p) });
 export function rentOf(g: MGame, n: number) {
@@ -33,21 +44,32 @@ function checkOut(g: MGame): MGame {
   return alive.length === 1 && next.players.length > 1 ? { ...next, phase: 'over', winner: alive[0]!.id } : next;
 }
 /** Roll (dice injectable for tests): move, START bonus, settle the field. */
-export function roll(g: MGame, d: [number, number] = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]): MGame {
+export function roll(g: MGame, d: [number, number] = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)], random: () => number = Math.random): MGame {
   if (g.phase !== 'roll') return g;
   const p = cur(g);
-  if (p.skip > 0) return endTurn(say({ ...g, players: g.players.map(x => x.id === p.id ? { ...x, skip: x.skip - 1 } : x) }, `${p.name} czeka w więzieniu`));
+  if (p.skip > 0) return endTurn(say({ ...g, extraTurn: false, doubles: 0, players: g.players.map(x => x.id === p.id ? { ...x, skip: x.skip - 1 } : x) }, p.name + ' czeka w więzieniu'));
+
+  const isDouble = d[0] === d[1];
+  const doubles = isDouble ? (g.doubles ?? 0) + 1 : 0;
+  if (doubles >= 3) {
+    const jail = FIELDS.findIndex(x => x.kind === 'jail') + 1;
+    return say({ ...g, dice: d, phase: 'roll', extraTurn: false, doubles: 0, players: g.players.map(x => x.id === p.id ? { ...x, pos: jail, skip: 1 } : x) }, '🚔 ' + p.name + ': trzecia dubletka z rzędu — prosto do więzienia!');
+  }
+
   const to = ((p.pos - 1 + d[0] + d[1]) % 40) + 1;
-  let n: MGame = { ...g, dice: d, phase: 'decide', players: g.players.map(x => x.id === p.id ? { ...x, pos: to } : x) };
-  if (to < p.pos) n = say(pay(n, p.id, START_PAY), `${p.name} mija START +${START_PAY} €`);
+  let n: MGame = { ...g, dice: d, phase: 'decide', extraTurn: isDouble, doubles, players: g.players.map(x => x.id === p.id ? { ...x, pos: to } : x) };
+  if (to < p.pos) n = say(pay(n, p.id, START_PAY), p.name + ' mija START +' + START_PAY + ' €');
   const f = field(to);
   const fee: Partial<Record<string, number>> = { tax: -100, lottery: 100, subsidy: 150, hospital: -200 };
   const amt = fee[f.kind];
-  if (amt) n = say(pay(n, p.id, amt), `${p.name}: ${f.name} ${amt > 0 ? '+' : ''}${amt} €`);
-  if (f.kind === 'jail') n = say({ ...n, players: n.players.map(x => x.id === p.id ? { ...x, skip: 1 } : x) }, `${p.name} trafia do więzienia`);
-  if (f.kind === 'chanceRed' || f.kind === 'chanceBlue' || f.kind === 'special') { const v = [-150, -50, 50, 100, 200][Math.floor(Math.random() * 5)]!; n = say(pay(n, p.id, v), `${p.name}: karta ${v > 0 ? '+' : ''}${v} €`); }
+  if (amt) n = say(pay(n, p.id, amt), p.name + ': ' + f.name + ' ' + (amt > 0 ? '+' : '') + amt + ' €');
+  if (f.kind === 'jail') n = say({ ...n, extraTurn: false, doubles: 0, players: n.players.map(x => x.id === p.id ? { ...x, skip: 1 } : x) }, p.name + ' trafia do więzienia');
+  if (f.kind === 'chanceRed' || f.kind === 'chanceBlue' || f.kind === 'special') {
+    const card = CARD_EVENTS[Math.min(CARD_EVENTS.length - 1, Math.floor(random() * CARD_EVENTS.length))]!;
+    n = say(pay(n, p.id, card.amount), '🃏 ' + p.name + ': ' + card.title + ' ' + (card.amount > 0 ? '+' : '') + card.amount + ' € — ' + card.note);
+  }
   const pr = n.props[to];
-  if (pr && pr.owner !== p.id) { const r = rentOf(n, to), o = n.players.find(x => x.id === pr.owner)!; n = say(pay(pay(n, p.id, -r), o.id, r), `${p.name} płaci ${o.name} ${r} €`); }
+  if (pr && pr.owner !== p.id) { const r = rentOf(n, to), o = n.players.find(x => x.id === pr.owner)!; n = say(pay(pay(n, p.id, -r), o.id, r), p.name + ' płaci ' + o.name + ' ' + r + ' €'); }
   return checkOut(n);
 }
 export function canBuy(g: MGame) { const p = cur(g), f = field(p.pos); return g.phase === 'decide' && f.kind === 'city' && !g.props[p.pos] && p.money >= f.price; }
@@ -56,6 +78,7 @@ export function buy(g: MGame): MGame { if (!canBuy(g)) return g; const p = cur(g
 export function build(g: MGame): MGame { if (!canBuild(g)) return g; const p = cur(g), f = field(p.pos); if (f.kind !== 'city') return g; const lv = g.props[p.pos]!.level + 1; return say({ ...pay(g, p.id, -f.house), props: { ...g.props, [p.pos]: { owner: p.id, level: lv } } }, `${p.name} stawia ${lv === 5 ? 'hotel' : 'domek'} w ${f.name}`); }
 export function endTurn(g: MGame): MGame {
   if (g.phase === 'over') return g;
+  if (g.extraTurn) return { ...g, phase: 'roll', extraTurn: false };
   let i = g.current;
   do i = (i + 1) % g.players.length; while (g.players[i]!.out);
   return { ...g, current: i, phase: 'roll' };

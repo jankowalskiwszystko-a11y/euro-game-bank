@@ -27,6 +27,58 @@ function BoardSlab({ onPick }: { onPick: (n: number) => void }) {
   </group>;
 }
 
+/** Premium miniature buildings with a short scale-in animation when constructed. */
+function BuildingModel({ hotel = false }: { hotel?: boolean }) {
+  const reveal = useRef<THREE.Group>(null);
+  const progress = useRef(0);
+  useFrame((_, delta) => {
+    if (!reveal.current) return;
+    progress.current = Math.min(1, progress.current + delta * 3.4);
+    const eased = 1 - Math.pow(1 - progress.current, 3);
+    reveal.current.scale.setScalar(eased);
+    reveal.current.position.y = (1 - eased) * -0.18;
+  });
+  return <group ref={reveal}>
+    {hotel ? <>
+      <RoundedBox args={[0.58, 0.43, 0.34]} radius={0.055} position={[0, 0.25, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#a92332" roughness={0.32} metalness={0.12} />
+      </RoundedBox>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <coneGeometry args={[0.38, 0.2, 4]} />
+        <meshStandardMaterial color="#e4b85c" metalness={0.55} roughness={0.28} />
+      </mesh>
+      {[-0.17, 0.17].map(x => <mesh key={x} position={[x, 0.27, 0.176]}>
+        <planeGeometry args={[0.105, 0.14]} />
+        <meshStandardMaterial color="#b9e8ff" emissive="#4c9fca" emissiveIntensity={0.55} metalness={0.25} />
+      </mesh>)}
+      <mesh position={[0, 0.13, 0.178]}>
+        <planeGeometry args={[0.12, 0.2]} />
+        <meshStandardMaterial color="#4b2630" roughness={0.7} />
+      </mesh>
+    </> : <>
+      <RoundedBox args={[0.34, 0.23, 0.3]} radius={0.035} position={[0, 0.12, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#f0d7a1" roughness={0.72} />
+      </RoundedBox>
+      <mesh position={[0, 0.3, 0]} rotation-y={Math.PI / 4} castShadow>
+        <coneGeometry args={[0.27, 0.22, 4]} />
+        <meshStandardMaterial color="#287b50" roughness={0.58} />
+      </mesh>
+      <mesh position={[0, 0.105, 0.153]}>
+        <planeGeometry args={[0.085, 0.12]} />
+        <meshStandardMaterial color="#6d4933" roughness={0.8} />
+      </mesh>
+      {[-0.105, 0.105].map(x => <mesh key={x} position={[x, 0.15, 0.153]}>
+        <planeGeometry args={[0.065, 0.065]} />
+        <meshStandardMaterial color="#9bd8e8" emissive="#438da7" emissiveIntensity={0.35} />
+      </mesh>)}
+    </>}
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}>
+      <cylinderGeometry args={[hotel ? 0.39 : 0.25, hotel ? 0.39 : 0.25, 0.035, 32]} />
+      <meshStandardMaterial color="#d7ad58" metalness={0.65} roughness={0.3} />
+    </mesh>
+  </group>;
+}
+
 function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string) => string }) {
   const b = getBoard(state);
   return <group>{Object.entries(b.props).map(([k, p]) => {
@@ -37,11 +89,12 @@ function Buildings({ state, colorOf }: { state: BankState; colorOf: (id: string)
     return <group key={k}>
       {/* owner strip on the outer edge */}
       <mesh position={[fx, 0.02, fz]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.9, 0.04, 0.16]} /><meshStandardMaterial color={colorOf(p.owner)} emissive={colorOf(p.owner)} emissiveIntensity={mono ? 0.6 : 0.2} /></mesh>
-      {p.hotel ? <mesh castShadow position={[flag[0], 0.17, flag[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><boxGeometry args={[0.6, 0.34, 0.24]} /><meshStandardMaterial color="#c0262d" roughness={0.4} /></mesh>
-        : Array.from({ length: p.houses }, (_, i) => { const s = innerSpot(n, i, p.houses); return <group key={i} position={[s[0], 0, s[1]]}>
-          <mesh castShadow position={[0, 0.08, 0]}><boxGeometry args={[0.17, 0.16, 0.17]} /><meshStandardMaterial color="#2f9e4f" roughness={0.45} /></mesh>
-          <mesh castShadow position={[0, 0.2, 0]} rotation-y={Math.PI / 4}><coneGeometry args={[0.15, 0.12, 4]} /><meshStandardMaterial color="#1f7a3a" /></mesh>
-        </group>; })}
+      {p.hotel
+        ? <group position={[flag[0], 0, flag[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><BuildingModel hotel /></group>
+        : Array.from({ length: p.houses }, (_, i) => {
+          const s = innerSpot(n, i, p.houses);
+          return <group key={i} position={[s[0], 0, s[1]]} rotation-y={t.side % 2 === 0 ? Math.PI / 2 : 0}><BuildingModel /></group>;
+        })}
       {b.specials[n] && <Spinner position={[t.x, 0.75, t.z]}><mesh><octahedronGeometry args={[0.16]} /><meshStandardMaterial color="#ffcc33" emissive="#ffaa00" emissiveIntensity={0.8} metalness={0.8} roughness={0.2} /></mesh></Spinner>}
     </group>;
   })}</group>;
@@ -108,6 +161,27 @@ function FollowCamera({ focus, follow }: { focus: number | null; follow: boolean
   return null;
 }
 
+function LandingMarker({ at }: { at: number }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    const pulse = (Math.sin(clock.elapsedTime * 4.2) + 1) / 2;
+    if (ring.current) ring.current.scale.setScalar(0.88 + pulse * 0.22);
+    if (glow.current) glow.current.opacity = 0.18 + pulse * 0.2;
+  });
+  const t = tileOf(at);
+  return <group position={[t.x, 0.025, t.z]}>
+    <mesh ref={ring} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[0.32, 0.46, 48]} />
+      <meshBasicMaterial color="#ffe08a" transparent opacity={0.85} />
+    </mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, -0.008, 0]}>
+      <circleGeometry args={[0.29, 48]} />
+      <meshBasicMaterial ref={glow} color="#ffca55" transparent opacity={0.28} depthWrite={false} />
+    </mesh>
+  </group>;
+}
+
 function Sparkles({ at }: { at: number }) {
   const ref = useRef<THREE.Points>(null);
   const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const p = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) { p[i * 3] = (Math.random() - 0.5) * 1.2; p[i * 3 + 1] = Math.random() * 1.5; p[i * 3 + 2] = (Math.random() - 0.5) * 1.2; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return g; }, []);
@@ -133,7 +207,7 @@ export default function Board3D({ state }: { state: BankState }) {
   live.forEach(p => { const n = b.pos[p.id] ?? 1; (byField[n] ??= []).push(p.id); });
   const f = picked ? field(picked) : null, prop = picked ? b.props[picked] : undefined;
   const focus = picked ?? b.landing?.field ?? (roller ? b.pos[roller] ?? 1 : null);
-  return <div className="relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-2xl border-2 border-gold/50 shadow-[var(--shadow-deep)]" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 20%, #34507f, #0a1226 80%)' }}>
+  return <div className="board3d-stage relative h-[72vh] min-h-[420px] w-full overflow-hidden rounded-2xl border-2 border-gold/50 shadow-[var(--shadow-deep)]" data-scene-ready={ready ? '' : undefined} style={{ background: 'radial-gradient(circle at 50% 20%, #34507f, #0a1226 80%)' }}>
     <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 15, 13], fov: 40 }} onCreated={() => setReady(true)} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}>
       <fog attach="fog" args={['#0a1226', 30, 70]} />
       <FollowCamera focus={focus} follow={follow} />
@@ -149,14 +223,14 @@ export default function Board3D({ state }: { state: BankState }) {
       <BoardSlab onPick={setPicked} />
       <Buildings state={state} colorOf={colorOf} />
       {live.map(p => { const n = b.pos[p.id] ?? 1, list = byField[n] ?? []; return <Pawn key={p.id} target={n} color={p.color ?? '#ccc'} slot={list.indexOf(p.id)} count={list.length} active={roller === p.id || b.landing?.playerId === p.id} name={p.name} />; })}
-      {b.landing && (() => { const t = tileOf(b.landing.field); return <mesh position={[t.x, 0.012, t.z]} rotation-x={-Math.PI / 2}><planeGeometry args={[t.side % 2 === 0 ? t.d : t.w, t.side % 2 === 0 ? t.w : t.d]} /><meshBasicMaterial color="#ffd34d" transparent opacity={0.35} /></mesh>; })()}
+      {b.landing && <LandingMarker at={b.landing.field} />}
       {b.landing && <Sparkles key={b.landing.field} at={b.landing.field} />}
       <ContactShadows position={[0, -0.5, 0]} opacity={0.6} scale={20} blur={2.5} far={4} />
       <OrbitControls makeDefault enablePan={false} minDistance={6} maxDistance={40} minPolarAngle={0.2} maxPolarAngle={1.15} />
     </Canvas>
-    <button type="button" onClick={() => setFollow(v => !v)} className="absolute right-3 top-3 rounded-full border border-gold/50 bg-eu-deep/80 px-3 py-1.5 text-xs font-black text-gold backdrop-blur">{follow ? '🎥 Kamera: akcja' : '🎥 Kamera: ręczna'}</button>
-    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
-    {f && picked && <div className="animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
+    <button type="button" onClick={() => setFollow(v => !v)} className="board3d-camera-toggle absolute right-3 top-3 rounded-full border border-gold/50 bg-eu-deep/80 px-3 py-1.5 text-xs font-black text-gold backdrop-blur">{follow ? '🎥 Kamera: akcja' : '🎥 Kamera: ręczna'}</button>
+    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">{live.map(p => <span key={p.id} className="board3d-player-chip rounded-full px-3 py-1 text-xs font-black shadow-lg" style={{ background: p.color ?? '#ccc', color: '#fff' }}>{roller === p.id ? '🎲 ' : ''}{p.name} · {b.pos[p.id] ?? 1}</span>)}</div>
+    {f && picked && <div className="board3d-field-card animate-pop absolute bottom-3 right-3 w-64 rounded-xl border border-gold/40 bg-eu-deep/95 p-4 text-sm shadow-2xl" onClick={() => setPicked(null)}>
       <p className="text-xs text-foreground/60">Pole {picked}</p>
       <p className="text-xl font-black text-gold">{f.name}</p>
       {f.kind === 'city' ? <>
