@@ -446,3 +446,102 @@
   box-shadow: inset 0 2px 3px white, inset 0 -4px 8px oklch(0 0 0 / 15%), 0 6px 0 oklch(0.28 0.025 255), 0 12px 22px oklch(0 0 0 / 42%), 0 0 20px oklch(0.82 0.13 82 / 12%);
 }
 @media (prefers-reduced-motion: reduce) { .mobile-setup-card { animation: none; } }
+
+
+/* Actual depth on the mobile board tiles (the active /mobile screen). */
+.mobile-board {
+  transform-style: preserve-3d;
+  isolation: isolate;
+  padding: clamp(5px, .7vw, 10px);
+  background:
+    linear-gradient(135deg, #f8d77d 0%, #9b6b28 13%, #201b16 14%, #121820 84%, #d7a94e 100%);
+  box-shadow:
+    0 3px 0 #f9e3a2 inset,
+    0 -7px 0 #342313,
+    0 -10px 0 #b98535,
+    0 24px 0 #11151d,
+    0 34px 42px #000b,
+    0 0 70px #d5a44822;
+}
+.mobile-board-tile {
+  isolation: isolate;
+  transform-style: preserve-3d;
+  border-radius: clamp(4px, .55vw, 9px);
+  border: 1px solid #6f6658;
+  background:
+    linear-gradient(145deg, #fffef4 0%, #e8e1d0 54%, #c6bda9 100%);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    inset 0 -4px 0 #a79b86,
+    0 2px 0 #756a58,
+    0 5px 0 #3c352b,
+    0 8px 12px #0008;
+}
+.mobile-board-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 3px;
+  right: 3px;
+  bottom: -7px;
+  height: 7px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #30291f, #8b744d 45%, #30291f);
+  transform: skewX(-12deg);
+  box-shadow: 0 3px 4px #0007;
+}
+.mobile-board-tile::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff9, transparent 34%, transparent 72%, #786c5722);
+}
+.mobile-board-tile-active {
+  transform: translateZ(12px) translateY(-5px) scale(1.035);
+  border-color: #ffe39a;
+  box-shadow:
+    inset 0 0 0 2px #f4ca67,
+    0 0 0 1px #fff1bd,
+    0 0 22px #f3c45caa,
+    0 5px 0 #3c352b,
+    0 10px 20px #000b;
+}
+.mobile-pawn {
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 5px 3px #0009) drop-shadow(0 0 8px #f4d17c44);
+}
+.mobile-pawn-core {
+  border-radius: 38% 38% 48% 48%;
+  border: 2px solid #fff9;
+  background-image:
+    radial-gradient(ellipse at 30% 18%, #fff 0%, #ffffff88 10%, transparent 34%),
+    linear-gradient(145deg, #ffffff55, transparent 45%, #0005 100%);
+  box-shadow:
+    inset 0 3px 5px #fff9,
+    inset 0 -8px 12px #0006,
+    0 3px 0 #0008,
+    0 7px 9px #0009;
+}
+.mobile-board-center {
+  background:
+    radial-gradient(ellipse at 50% 42%, #15583f 0%, #073b2c 42%, #061d1b 100%);
+  box-shadow:
+    inset 0 0 0 3px #d1a34b33,
+    inset 0 8px 28px #0008,
+    0 0 28px #d7b45b18;
+}
+.mobile-game-hud {
+  border-left: 1px solid #d4ad5b55;
+  background:
+    radial-gradient(ellipse at 90% 0%, #d4a84b12, transparent 44%),
+    linear-gradient(155deg, #171d29f5, #080c14fa);
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .mobile-board { width: min(94dvh, 58vw); }
+  .mobile-game-hud { width: min(42vw, 370px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-board-tile-active { transform: none; }
+}
