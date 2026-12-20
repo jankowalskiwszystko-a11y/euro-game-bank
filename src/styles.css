@@ -736,3 +736,84 @@
  .egb-table-area{background:radial-gradient(ellipse at 50% 45%,#d9f6ec,#c9edff 55%,#dce7ff)}
  .egb-sidebar{background:linear-gradient(160deg,#fff,#f4f9ff 60%,#fff8e9)}
 }
+
+
+/* PLAYFUL MOTION PASS — delightful, readable and never in the way */
+.egb-game{
+ background-size:160% 160%;
+ animation:egb-sky-drift 22s ease-in-out infinite alternate;
+}
+.egb-board{
+ animation:egb-board-float 6s ease-in-out infinite,egb-board-enter .8s cubic-bezier(.16,.8,.2,1) both;
+}
+.egb-tile{
+ animation:egb-tile-pop .55s cubic-bezier(.18,.85,.25,1.25) both;
+}
+.egb-tile:nth-child(3n){animation-delay:.04s}
+.egb-tile:nth-child(4n){animation-delay:.09s}
+.egb-tile:nth-child(5n){animation-delay:.14s}
+.egb-tile:hover{
+ z-index:8;
+ transform:translateY(-5px) translateZ(12px) scale(1.04);
+ filter:saturate(1.18) brightness(1.04);
+}
+.egb-tile-band{transition:height .25s ease,filter .25s ease}
+.egb-tile:hover .egb-tile-band{height:27%;filter:saturate(1.25)}
+.egb-tile-pawns span{
+ animation:egb-pawn-bob 1.8s ease-in-out infinite;
+}
+.egb-tile-pawns span:nth-child(2){animation-delay:.18s}
+.egb-tile-pawns span:nth-child(3){animation-delay:.36s}
+.egb-player{
+ transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+ animation:egb-card-enter .45s ease both;
+}
+.egb-player:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:0 8px 18px #8aaed333}
+.egb-player-avatar{box-shadow:0 3px 0 color-mix(in srgb,var(--player-color),#25314b 30%),0 5px 12px #526b8b33}
+.egb-turn-card,.egb-property-card,.egb-log{
+ animation:egb-card-enter .5s ease both;
+}
+.egb-action-card{
+ animation:egb-action-arrive .55s cubic-bezier(.2,.8,.2,1) both;
+}
+.egb-main-button{
+ position:relative;overflow:hidden;
+ transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.egb-main-button:before{
+ content:"";position:absolute;top:-80%;left:-45%;width:28%;height:260%;
+ transform:rotate(24deg);
+ background:linear-gradient(90deg,transparent,#fff9,transparent);
+ animation:egb-button-shine 4s ease-in-out infinite;
+}
+.egb-main-button:not(:disabled):hover{transform:translateY(-3px) scale(1.015);box-shadow:0 8px 0 #d97c39,0 15px 25px #ee9b4a66,inset 0 2px #fff9}
+.egb-action-buttons button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.egb-action-buttons button:not(:disabled):hover{transform:translateY(-3px);filter:saturate(1.2);box-shadow:0 6px 0 #c6d9ed}
+.egb-action-buttons button:last-child:not(:disabled):hover{box-shadow:0 6px 0 #48b88a}
+.egb-icon-button{transition:transform .25s ease,box-shadow .25s ease}
+.egb-icon-button:hover{transform:rotate(35deg) scale(1.08);box-shadow:0 5px 0 #dce6f3,0 8px 18px #8aaed344}
+.egb-live-dot{animation:egb-live-pulse 2s ease-out infinite}
+.egb-center-dice .mobile-die{border-radius:14px;box-shadow:0 5px 0 #d2d7e1,0 9px 18px #235d5266,inset 0 2px #fff}
+.egb-toast{border:2px solid #fff;background:linear-gradient(120deg,#fff8d9,#fff);color:#51638a;box-shadow:0 8px 24px #3f668344;animation:egb-toast-in .3s cubic-bezier(.2,.8,.2,1)}
+.egb-winner{animation:egb-winner-pop .7s cubic-bezier(.16,1,.3,1) both}
+.egb-winner:before{content:"✨ 🎉 ✨";font-size:22px;animation:egb-sparkle 1.8s ease-in-out infinite}
+.mobile-setup-card{animation:egb-lobby-arrive .75s cubic-bezier(.16,.8,.2,1) both}
+.mobile-setup-start{transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.mobile-setup-start:not(:disabled):hover{transform:translateY(-3px) scale(1.015);box-shadow:0 8px 0 #d97e3c,0 16px 25px #efa34d66}
+.mobile-setup-option{transition:transform .18s ease,box-shadow .18s ease}
+.mobile-setup-option:hover{transform:translateY(-2px)}
+@keyframes egb-sky-drift{0%{background-position:0% 20%}100%{background-position:100% 80%}}
+@keyframes egb-board-float{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes egb-tile-pop{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes egb-pawn-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes egb-card-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes egb-action-arrive{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes egb-button-shine{0%,68%{left:-45%;opacity:0}76%{opacity:1}100%{left:135%;opacity:0}}
+@keyframes egb-live-pulse{0%{box-shadow:0 0 0 0 #45cf9155}70%{box-shadow:0 0 0 7px #45cf9100}100%{box-shadow:0 0 0 0 #45cf9100}}
+@keyframes egb-winner-pop{0%{opacity:0;transform:scale(.7) rotate(-5deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes egb-sparkle{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.4);transform:scale(1.08)}}
+@keyframes egb-lobby-arrive{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ .egb-game,.egb-board,.egb-tile,.egb-player,.egb-turn-card,.egb-property-card,.egb-log,.egb-action-card,.egb-winner,.mobile-setup-card,.egb-live-dot,.egb-tile-pawns span,.egb-main-button:before{animation:none!important}
+ .egb-board,.egb-tile,.egb-player,.egb-action-buttons button,.egb-main-button{transition:none!important}
+}
