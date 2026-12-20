@@ -123,13 +123,21 @@ function MobileGame() {
         <div className="egb-table-glow"/>
         <div className="egb-board-wrap">
           <div className="egb-board">
-            <div className="egb-board-center">
-              <div className="egb-center-kicker">EUROPEAN PROPERTY TRADING</div>
-              <div className="egb-center-title">BIZNES<br/><em>po Europejsku</em></div>
-              <div className="egb-center-rule"/>
-              <div className="egb-center-dice"><Die v={g.dice[0]} spin={spin}/><Die v={g.dice[1]} spin={spin}/></div>
-              <div className="egb-center-status">{g.phase === "over" ? "ROZGRYWKA ZAKOŃCZONA" : botTurn ? "PRZECIWNIK ANALIZUJE RYNEK…" : g.phase === "roll" ? "TWÓJ RUCH · RZUĆ KOŚĆMI" : "DECYZJA INWESTYCYJNA"}</div>
-              {flash && <div key={flash} className="egb-toast">{flash}</div>}
+            <div className="egb-board-center egb-city-scene">
+              <div className="egb-city-skyline" aria-hidden="true">
+                <div className="egb-city-road egb-city-road-one"/><div className="egb-city-road egb-city-road-two"/>
+                <div className="egb-city-park park-a"/><div className="egb-city-park park-b"/>
+                {Array.from({length:18},(_,i)=><div key={i} className={`egb-city-building building-${i%9}`} style={{"--b-i":i} as React.CSSProperties}><span/><i/><b/></div>)}
+                <div className="egb-city-plaza"><span>€</span></div>
+                <div className="egb-city-label">EUROPEAN CITY</div>
+              </div>
+              <div className="egb-city-hud">
+                <div className="egb-center-kicker">EUROPEAN PROPERTY TRADING</div>
+                <div className="egb-center-title">BIZNES <em>po Europejsku</em></div>
+                <div className="egb-center-dice"><Die v={g.dice[0]} spin={spin}/><Die v={g.dice[1]} spin={spin}/></div>
+                <div className="egb-center-status">{g.phase === "over" ? "ROZGRYWKA ZAKOŃCZONA" : botTurn ? "PRZECIWNIK ANALIZUJE RYNEK…" : g.phase === "roll" ? "TWÓJ RUCH · RZUĆ KOŚĆMI" : "DECYZJA INWESTYCYJNA"}</div>
+                {flash && <div key={flash} className="egb-toast">{flash}</div>}
+              </div>
             </div>
             {FIELDS.map((f, i) => { const n=i+1,[r,c]=cell(n),pr=g.props[n],ow=pr&&g.players.find(x=>x.id===pr.owner),at=g.players.filter(x=>!x.out&&(disp[x.id]??x.pos)===n);
               const special=f.kind!=="city";
