@@ -64,6 +64,20 @@ function MobileGame() {
   }, [g, disp]);
   const moving = !!g && g.players.some(x => (disp[x.id] ?? x.pos) !== x.pos);
   useEffect(() => { if (g?.log[0]) { setFlash(g.log[0]); const t = setTimeout(() => setFlash(null), 1800); return () => clearTimeout(t); } return undefined; }, [g?.log[0]]);
+  const startGame = () => {
+    setG(newGame([...(me.trim() ? [me.trim()] : []), ...others.split(",").map(s => s.trim()).filter(Boolean)], bots));
+    // Fullscreen and orientation lock are browser-controlled and require a user gesture.
+    const root = document.documentElement as HTMLElement & { requestFullscreen?: () => Promise<void> };
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      void root.requestFullscreen().then(() => {
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
+        return orientation.lock?.("landscape").catch(() => undefined);
+      }).catch(() => undefined);
+    } else {
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
+      void orientation.lock?.("landscape").catch(() => undefined);
+    }
+  };
   const doRoll = () => { setSpin(true); setTimeout(() => { setSpin(false); setG(x => x && roll(x)); }, 700); };
   // Bots act on their own with readable pauses.
   useEffect(() => {
@@ -87,7 +101,7 @@ function MobileGame() {
           <label className="block text-xs font-bold text-foreground/70">Inni gracze (po przecinku, opcjonalnie)<input value={others} onChange={e => setOthers(e.target.value)} placeholder="np. Kasia" className="mobile-setup-input mt-1 w-full rounded-xl p-2.5 text-base" /></label>
           <div><div className="text-xs font-bold text-foreground/70">Boty</div>
             <div className="mt-1 grid grid-cols-4 gap-2">{[0, 1, 2, 3].map(n => <button key={n} type="button" aria-pressed={bots === n} onClick={() => setBots(n)} className={`mobile-setup-option rounded-xl border py-2 font-black transition active:scale-95 ${bots === n ? "border-gold bg-gold text-background" : "border-foreground/20"}`}>{n === 0 ? "0" : `🤖 ${n}`}</button>)}</div></div>
-          <button type="button" disabled={total < 2 || total > 6} onClick={() => setG(newGame([...(me.trim() ? [me.trim()] : []), ...others_], bots))} className="mobile-setup-start w-full rounded-xl bg-gold py-3 text-lg font-black text-background transition active:translate-y-1 disabled:opacity-30">Zagraj ({total} graczy)</button>
+          <button type="button" disabled={total < 2 || total > 6} onClick={startGame} className="mobile-setup-start w-full rounded-xl bg-gold py-3 text-lg font-black text-background transition active:translate-y-1 disabled:opacity-30">Zagraj ({total} graczy)</button>
         </div>
       </div>
     </main>;
